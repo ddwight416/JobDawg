@@ -1,20 +1,20 @@
-# Project_Name_Here
+# JobDawg (Athens/UGA Job, Internship or Opportunity Tracker)
 
 ## Our Group
-- 
+- Aiden Mori-Lair
 - 
 - 
 -
 
-- class section ( AM or PM )
-- group name 
+- AM class section 
+- NBA Predictors
 
 ---
 ## Splash page
 
 Upload image to `/images/` and link it below:
 
-`![Group Photo](../images/splash-mockup.jpg)`
+`![Splash Page](images/splash.png)`
 
 
 ---
