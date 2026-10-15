@@ -1,4 +1,4 @@
-# Project_Name_Here
+# Aiden Mori-lair
 
 ##  Overview
 
@@ -11,10 +11,10 @@ Our team collaboratively designed, developed, and deployed this full-stack web a
 
 | Member Name      | GitHub Username      | Role          |
 |------------------|----------------------|---------------|
-|                  |                      | Project Leader  |
+|  Aiden Mori-Lair |     akira23456       | Project Leader  |
 |                  |                      | Project Manager   |
 |                  |                      | GitHub Captain |
-|                  |                      |(Communication Leader - opt.)   |
+
 
 ---
 
