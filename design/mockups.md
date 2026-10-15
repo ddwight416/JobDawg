@@ -2,7 +2,7 @@
 
 ## Our Group
 - Aiden Mori-Lair
-- 
+- Dont'e Dwight
 - 
 -
 
