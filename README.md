@@ -12,8 +12,8 @@ Our team collaboratively designed, developed, and deployed this full-stack web a
 | Member Name      | GitHub Username      | Role          |
 |------------------|----------------------|---------------|
 |  Aiden Mori-Lair |     akira23456       | Project Leader  |
-|                  |                      | Project Manager   |
-|                  |                      | GitHub Captain |
+|                  |                      | Project Manager |
+|  Dont'e Dwight   |     ddwight416       | GitHub Captain |
 
 
 ---
