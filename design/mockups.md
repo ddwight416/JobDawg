@@ -40,6 +40,6 @@ Upload image to `/images/` and link it below:
 
 Upload image to `/images/` and link it below:
 
-`![Form View](../images/form-view.jpg)`
+`![Form View](../images/form-view.png)`
 
 ---
