@@ -2,11 +2,8 @@
 
 ## Our Group
 - Aiden Mori-Lair
-<<<<<<< HEAD
 - Dont'e Dwight
-=======
 - Andrew Babatunde
->>>>>>> 9e03267 (added auth views)
 - 
 -
 
