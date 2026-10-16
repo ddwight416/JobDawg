@@ -2,7 +2,11 @@
 
 ## Our Group
 - Aiden Mori-Lair
+<<<<<<< HEAD
 - Dont'e Dwight
+=======
+- Andrew Babatunde
+>>>>>>> 9e03267 (added auth views)
 - 
 -
 
@@ -23,7 +27,8 @@ Upload image to `/images/` and link it below:
 
 Upload image to `/images/` and link it below:
 
-`![Unauthenticated View](../images/non-authenticated.jpg)`
+![Unauthenticated View](../images/Desktop%20-%20Not%20Signed%20In.png)
+
 
 ---
 
@@ -31,7 +36,7 @@ Upload image to `/images/` and link it below:
 
 Upload image to `/images/` and link it below:
 
-`![Authenticated View](../images/authenticated.jpg)`
+![Authenticated View](../images/Desktop%20-%20Signed%20In.png)
 
 
 ---
