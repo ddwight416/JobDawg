@@ -7,8 +7,7 @@ Our team collaboratively designed, developed, and deployed this full-stack web a
 
 ---
 
-## Our Team - Group_Name_Here 
-
+## Our Team - NBA Predictors
 | Member Name      | GitHub Username      | Role          |
 |------------------|----------------------|---------------|
 |  Aiden Mori-Lair |     akira23456       | Project Leader  |
