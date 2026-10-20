@@ -32,8 +32,8 @@ Upload image to `/images/` and link it below:
 ## Progress Summary - **Week #2:**  Monday, October 19th -  Sunday, October 25th
 
 ** What we completed this week:**  
-- 
--  
+- Created and added desktop mockups for the authenticated and non-authenticated JobDawg views.
+- Added the add/edit form mockup and linked the new design images in the project mockup documentation.
 
 ** Issues / blockers encountered:**  
 -  
@@ -94,4 +94,3 @@ Upload image to `/images/` and link it below:
 -  
 -  
 ---
-
