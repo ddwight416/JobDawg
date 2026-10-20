@@ -1,8 +1,8 @@
 # Weekly Status Report
 
-**Project Name:** Job Tracker
-**Group Name:** NBA Predictors
-**Project Manager:** Andrew Babatunde
+Project Name: Job Tracker
+Group Name: NBA Predictors
+Project Manager: Andrew Babatunde
 
 
 ---
