@@ -16,24 +16,23 @@ Upload image to `/images/` and link it below:
 ## Progress Summary - **Week #1:**  Monday, October 12th -  Sunday, October 18th
 
 ** What we completed this week:**  
-- 
--  
+- Updated the project README with the JobDawg name and group information.
+- Created and added desktop mockups for the signed-in, signed-out, and add/edit form views.
 
 ** Issues / blockers encountered:**  
--  
--  
+- No blockers this week.
 
 ** Goals for next week:**  
--  
--  
+- Begin building the core JobDawg interface from the approved mockups.
+- Set up the initial data structure and user flow for tracking opportunities.
 
 ---
 
 ## Progress Summary - **Week #2:**  Monday, October 19th -  Sunday, October 25th
 
 ** What we completed this week:**  
-- 
--  
+-
+-
 
 ** Issues / blockers encountered:**  
 -  
@@ -94,4 +93,3 @@ Upload image to `/images/` and link it below:
 -  
 -  
 ---
-
