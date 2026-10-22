@@ -9,14 +9,25 @@ export default function SplashPage() {
 
   return (
     <section className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden">
+      {/* Blurred copy fills the sides so the full photo can show uncropped */}
       <Image
         src="/images/arch-north-campus.jpg"
-        alt="The UGA Arch on North Campus"
+        alt=""
         fill
         priority
         sizes="100vw"
-        className="object-cover object-[center_25%] grayscale"
+        className="scale-110 object-cover blur-2xl grayscale"
       />
+      <div className="absolute inset-y-0 left-1/2 aspect-[3/4] h-full max-w-full -translate-x-1/2 [mask-image:linear-gradient(to_right,transparent,black_15%,black_85%,transparent)]">
+        <Image
+          src="/images/arch-north-campus.jpg"
+          alt="The UGA Arch on North Campus"
+          fill
+          priority
+          sizes="(max-width: 768px) 100vw, 75vh"
+          className="object-cover grayscale"
+        />
+      </div>
       {/* White fog on the left fading into Georgia red on the bottom right */}
       <div className="absolute inset-0 bg-gradient-to-br from-white/95 via-white/70 to-dawg/55" />
 
