@@ -14,6 +14,7 @@ export const metadata = {
     "Find and track jobs, internships, and opportunities in Athens and beyond.",
 };
 
+// layout component for the layout of the root app
 export default function RootLayout({ children }) {
   return (
     <html lang="en">

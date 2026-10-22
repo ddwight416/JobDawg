@@ -15,10 +15,12 @@ export default function AuthCard({ mode }) {
   const [form, setForm] = useState(emptyForm);
   const isLogin = mode === "login";
 
+  // change handler
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
+  // submit handler
   function handleSubmit(e) {
     e.preventDefault();
     console.log(`${mode} submitted:`, { name: form.name, email: form.email });
@@ -27,9 +29,11 @@ export default function AuthCard({ mode }) {
     router.push("/");
   }
 
+  // shared input class
   const inputClass =
     "mt-1 w-full rounded-xl border border-neutral-300 px-4 py-2.5 outline-none transition focus:border-dawg focus:ring-2 focus:ring-dawg/20";
 
+  // render items
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
       <form

@@ -6,26 +6,33 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "./AuthContext";
 
+// navbar component that displays links based on the state
 const publicLinks = [{ href: "/opportunities", label: "Find opportunities" }];
+
+// to access private links, user must be logged in
 const privateLinks = [
   { href: "/tracker", label: "My tracker" },
   { href: "/tracker/add", label: "Add opportunity" },
 ];
 
+// navbar componnents tha displays the link
 export default function Navbar() {
   const { isLoggedIn, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // if user is logged in, show private links, otherwise show public links
   const links = isLoggedIn ? [...publicLinks, ...privateLinks] : publicLinks;
 
+  // handle logout
   function handleLogout() {
     logout();
     setMenuOpen(false);
     router.push("/");
   }
 
+  // returns the class for the link 
   function linkClass(href) {
     const active = pathname === href;
     return `rounded-full px-4 py-2 text-sm font-medium transition-colors ${
@@ -35,6 +42,7 @@ export default function Navbar() {
     }`;
   }
 
+  // render the navbar
   return (
     <header className="sticky top-0 z-50 border-b border-black/5 bg-white/85 backdrop-blur">
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
