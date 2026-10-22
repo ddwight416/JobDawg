@@ -9,26 +9,15 @@ export default function SplashPage() {
 
   return (
     <section className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden">
-      {/* Blurred copy fills the sides so the full photo can show uncropped */}
+      {/* The Arch sits in the middle of this photo, so it stays fully in view at any screen size */}
       <Image
-        src="/images/arch-north-campus.jpg"
-        alt=""
+        src="/images/arch-steps.jpg"
+        alt="The UGA Arch on North Campus"
         fill
         priority
         sizes="100vw"
-        className="scale-110 object-cover blur-2xl grayscale"
+        className="object-cover object-[center_20%] grayscale"
       />
-      {/* Largest 3:4 box that fits the hero, so the whole Arch is always visible */}
-      <div className="absolute left-1/2 top-1/2 aspect-[3/4] w-[min(100%,calc((100svh-4rem)*0.75))] -translate-x-1/2 -translate-y-1/2 [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent),linear-gradient(to_bottom,transparent,black_6%,black_95%,transparent)]">
-        <Image
-          src="/images/arch-north-campus.jpg"
-          alt="The UGA Arch on North Campus"
-          fill
-          priority
-          sizes="(max-width: 768px) 100vw, 75vh"
-          className="object-cover grayscale"
-        />
-      </div>
       {/* White fog on the left fading into Georgia red on the bottom right */}
       <div className="absolute inset-0 bg-gradient-to-br from-white/95 via-white/70 to-dawg/55" />
 
@@ -57,7 +46,7 @@ export default function SplashPage() {
       </div>
 
       <p className="absolute bottom-2 right-3 z-10 text-[10px] text-white/80">
-        Photo: &ldquo;ArchUGA4&rdquo; by Chuck, CC BY-SA 2.0, via Wikimedia Commons
+        Photo: &ldquo;DSC_6027&rdquo; by goingstuckey, CC BY-NC-SA 2.0, via Flickr
       </p>
     </section>
   );
