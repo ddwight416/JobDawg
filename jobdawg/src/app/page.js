@@ -18,7 +18,8 @@ export default function SplashPage() {
         sizes="100vw"
         className="scale-110 object-cover blur-2xl grayscale"
       />
-      <div className="absolute inset-y-0 left-1/2 aspect-[3/4] h-full max-w-full -translate-x-1/2 [mask-image:linear-gradient(to_right,transparent,black_15%,black_85%,transparent)]">
+      {/* Largest 3:4 box that fits the hero, so the whole Arch is always visible */}
+      <div className="absolute left-1/2 top-1/2 aspect-[3/4] w-[min(100%,calc((100svh-4rem)*0.75))] -translate-x-1/2 -translate-y-1/2 [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent),linear-gradient(to_bottom,transparent,black_6%,black_95%,transparent)]">
         <Image
           src="/images/arch-north-campus.jpg"
           alt="The UGA Arch on North Campus"
