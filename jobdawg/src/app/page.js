@@ -16,10 +16,10 @@ export default function SplashPage() {
         fill
         priority
         sizes="100vw"
-        className="object-cover object-[center_20%] grayscale"
+        className="object-cover object-[center_20%] contrast-125 grayscale"
       />
       {/* White fog on the left fading into Georgia red on the bottom right */}
-      <div className="absolute inset-0 bg-gradient-to-br from-white/95 via-white/70 to-dawg/55" />
+      <div className="absolute inset-0 bg-gradient-to-br from-white/85 via-white/50 to-dawg/55" />
 
       <div className="relative z-10 mx-auto flex max-w-2xl flex-col items-center px-4 py-16 text-center">
         <Image
