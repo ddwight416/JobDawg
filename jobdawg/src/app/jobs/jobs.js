@@ -8,6 +8,8 @@ const jobs = [
     location: "Athens, GA",
     workMode: "On-site",
     description: "Design and develop scalable cloud infrastructure for enterprise clients.",
+    image: "/images/software.jpeg"
+
   },
   {
     id: 2,
@@ -17,6 +19,7 @@ const jobs = [
     location: "Athens, GA",
     workMode: "Hybrid",
     description: "Assist in social media management and campaign analytics for the Bulldogs.",
+    image: "/images/smedia.jpeg"
   },
   {
     id: 3,
@@ -26,6 +29,8 @@ const jobs = [
     location: "Athens, GA",
     workMode: "On-site",
     description: "Help K–12 students with homework and reading two afternoons a week.",
+    image: "/images/classroom.jpeg"
+   
   },
 ];
 export default jobs;
