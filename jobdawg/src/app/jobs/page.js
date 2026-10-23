@@ -1,0 +1,18 @@
+import JobList from "@/components/JobList";
+import jobs from "@/data/jobs";
+
+export default function JobsPage() {
+  return (
+    <main className="min-h-screen bg-cream px-6 py-10">
+      <div className="mx-auto max-w-5xl">
+        <h1 className="text-4xl font-extrabold text-gray-900">Find opportunities</h1>
+        <p className="mt-2 text-gray-600">
+          Jobs, internships, and volunteer roles in Athens and beyond.
+        </p>
+        <div className="mt-8">
+          <JobList jobs={jobs} />
+        </div>
+      </div>
+    </main>
+  );
+}
