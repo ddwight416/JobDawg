@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+/* JobDawg brand colors — use as bg-dawg, text-dawg, border-dawg, bg-cream, etc. */
+@theme {
+  --color-dawg: #ba0c2f;
+  --color-dawg-dark: #960a26;
+  --color-dawg-light: #fde8ec;
+  --color-cream: #f8f4f3;
+  --color-ink: #161616;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
