@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "./AuthContext";
 
 // navbar component that displays links based on the state
-const publicLinks = [{ href: "/opportunities", label: "Find opportunities" }];
+const publicLinks = [{ href: "/jobs", label: "Find opportunities" }];
 
 // to access private links, user must be logged in
 const privateLinks = [
