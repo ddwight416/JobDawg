@@ -5,6 +5,7 @@ import Link from "next/link";
 import AccessRequired from "@/components/AccessRequired";
 import { useAuth } from "@/components/AuthContext";
 
+// this is a placeholder for now for the oppurtunity object
 const emptyItem = {
   type: "",
   title: "",
@@ -18,27 +19,34 @@ const emptyItem = {
   description: "",
 };
 
+// styles for the input fields
 const inputClass =
   "mt-1 w-full rounded-xl border border-neutral-300 bg-white px-4 py-2.5 outline-none transition focus:border-dawg focus:ring-2 focus:ring-dawg/20";
 
+// displays the form to add a new opportunity to the tracker
 export default function AddOpportunityPage() {
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, ready } = useAuth();
   const [item, setItem] = useState(emptyItem);
 
+  // handle changes to the form fields
   function handleChange(event) {
     setItem({ ...item, [event.target.name]: event.target.value });
   }
 
+  // handle form submission
   function handleSubmit(event) {
     event.preventDefault();
     console.log("New opportunity:", item);
     setItem(emptyItem);
   }
 
+  // wait until we know whether the user is logged in
+  if (!ready) return null;
   if (!isLoggedIn) {
     return <AccessRequired />;
   }
 
+  // render the form
   return (
     <section className="mx-auto min-h-[calc(100vh-4rem)] max-w-4xl px-4 py-10 sm:px-6">
       <Link href="/tracker" className="text-sm font-semibold text-dawg hover:underline">

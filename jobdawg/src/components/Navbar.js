@@ -17,7 +17,7 @@ const privateLinks = [
 
 // navbar componnents tha displays the link
 export default function Navbar() {
-  const { isLoggedIn, logout } = useAuth();
+  const { isLoggedIn, ready, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -75,7 +75,7 @@ export default function Navbar() {
 
         {/* Desktop auth buttons (conditionally rendered) */}
         <div className="hidden items-center gap-2 md:flex">
-          {isLoggedIn ? (
+          {!ready ? null : isLoggedIn ? (
             <button
               onClick={handleLogout}
               className="rounded-full bg-dawg px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-dawg-dark"
@@ -133,7 +133,7 @@ export default function Navbar() {
             ))}
           </div>
           <div className="mt-3 flex gap-2">
-            {isLoggedIn ? (
+            {!ready ? null : isLoggedIn ? (
               <button
                 onClick={handleLogout}
                 className="flex-1 rounded-full bg-dawg px-5 py-2 text-sm font-semibold text-white"

@@ -21,11 +21,21 @@ const opportunities = [
     deadline: "Nov. 12",
     status: "Interested",
   },
+  {
+    title: "Volunteer Tutor",
+    organization: "Athens-Clarke County Library",
+    type: "Volunteer",
+    location: "Athens, GA",
+    deadline: "Nov. 20",
+    status: "Interviewing",
+  },
 ];
 
 export default function TrackerPage() {
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, ready } = useAuth();
 
+  // wait until we know whether the user is logged in
+  if (!ready) return null;
   if (!isLoggedIn) {
     return <AccessRequired />;
   }

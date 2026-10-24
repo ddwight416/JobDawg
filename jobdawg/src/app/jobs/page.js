@@ -1,16 +1,9 @@
 "use client";
 import Joblist from "@/components/Joblist";
 import jobs from "./jobs";
-import Link from "next/link";
-import AccessRequired from "@/components/AccessRequired";
-import { useAuth } from "@/components/AuthContext";
 
+// displays the list of jobs on page
 export default function JobsPage() {
-  const {isLoggedIn} = useAuth();
-   if (!isLoggedIn) {
-      return <AccessRequired />;
-    }
-  
   return (
     <main className="min-h-screen bg-cream px-6 py-10">
       <div className="mx-auto max-w-5xl">
