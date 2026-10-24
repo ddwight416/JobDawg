@@ -2,6 +2,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthContext";
 import Navbar from "@/components/Navbar";
+import { TrackerProvider } from "@/components/TrackerContext";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -20,8 +21,11 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <body className={`${inter.variable} font-sans antialiased`}>
         <AuthProvider>
-          <Navbar />
-          <main>{children}</main>
+          {/* trackerProvider shares the tracker list with every page */}
+          <TrackerProvider>
+            <Navbar />
+            <main>{children}</main>
+          </TrackerProvider>
         </AuthProvider>
       </body>
     </html>

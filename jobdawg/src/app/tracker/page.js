@@ -3,36 +3,13 @@
 import Link from "next/link";
 import AccessRequired from "@/components/AccessRequired";
 import { useAuth } from "@/components/AuthContext";
+import { useTracker } from "@/components/TrackerContext";
 
-const opportunities = [
-  {
-    title: "Software Engineering Intern",
-    organization: "Athens Tech Lab",
-    type: "Internship",
-    location: "Athens, GA",
-    deadline: "Oct. 31",
-    status: "Applied",
-  },
-  {
-    title: "Frontend Developer",
-    organization: "Campus Connect",
-    type: "Job",
-    location: "Remote",
-    deadline: "Nov. 12",
-    status: "Interested",
-  },
-  {
-    title: "Volunteer Tutor",
-    organization: "Athens-Clarke County Library",
-    type: "Volunteer",
-    location: "Athens, GA",
-    deadline: "Nov. 20",
-    status: "Interviewing",
-  },
-];
-
+// displays the user's tracked opportunities in a table
 export default function TrackerPage() {
   const { isLoggedIn, ready } = useAuth();
+  // get the list of opportunities from the tracker context
+  const { opportunities } = useTracker();
 
   // wait until we know whether the user is logged in
   if (!ready) return null;
@@ -40,6 +17,7 @@ export default function TrackerPage() {
     return <AccessRequired />;
   }
 
+  // render the tracker
   return (
     <section className="mx-auto min-h-[calc(100vh-4rem)] max-w-5xl px-4 py-10 sm:px-6">
       <div className="flex flex-col gap-5 border-b border-black/10 pb-7 sm:flex-row sm:items-end sm:justify-between">
@@ -60,6 +38,7 @@ export default function TrackerPage() {
         </Link>
       </div>
 
+      {/* the table of opportunities */}
       <div className="mt-6 overflow-x-auto rounded-2xl border border-black/10 bg-white">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="bg-dawg-light text-neutral-700">
@@ -72,8 +51,9 @@ export default function TrackerPage() {
             </tr>
           </thead>
           <tbody>
+            {/* map each opportunity to a table row */}
             {opportunities.map((opportunity) => (
-              <tr key={opportunity.title} className="border-t border-black/10">
+              <tr key={opportunity.id} className="border-t border-black/10">
                 <td className="px-5 py-4">
                   <p className="font-semibold text-ink">{opportunity.title}</p>
                   <p className="mt-1 text-neutral-500">{opportunity.organization}</p>

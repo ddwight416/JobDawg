@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import AccessRequired from "@/components/AccessRequired";
 import { useAuth } from "@/components/AuthContext";
+import { useTracker } from "@/components/TrackerContext";
 
 // this is a placeholder for now for the oppurtunity object
 const emptyItem = {
@@ -26,18 +27,31 @@ const inputClass =
 // displays the form to add a new opportunity to the tracker
 export default function AddOpportunityPage() {
   const { isLoggedIn, ready } = useAuth();
+  // get the add function from the tracker context
+  const { addOpportunity } = useTracker();
   const [item, setItem] = useState(emptyItem);
+  // success message shown after submitting, e.g. "Job added to your tracker!"
+  const [message, setMessage] = useState("");
 
   // handle changes to the form fields
   function handleChange(event) {
     setItem({ ...item, [event.target.name]: event.target.value });
+    // hide the success message once the user starts typing again
+    setMessage("");
   }
 
   // handle form submission
   function handleSubmit(event) {
     event.preventDefault();
     console.log("New opportunity:", item);
+    // add the opportunity to the tracker
+    addOpportunity(item);
+    // show the success message
+    setMessage(`${item.type} added to your tracker!`);
+    // clear the form
     setItem(emptyItem);
+    // scroll up so the success message is visible
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   // wait until we know whether the user is logged in
@@ -56,6 +70,19 @@ export default function AddOpportunityPage() {
       <p className="mt-2 text-neutral-600">
         Track a job, internship, or volunteer role. Fields marked * are required.
       </p>
+
+      {/* success message with a link to the tracker */}
+      {message && (
+        <div
+          role="status"
+          className="mt-6 flex flex-col gap-2 rounded-2xl border border-green-200 bg-green-50 px-5 py-4 text-green-800 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="font-semibold">&#10003; {message}</p>
+          <Link href="/tracker" className="font-semibold underline hover:no-underline">
+            View in tracker &rarr;
+          </Link>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="mt-7 rounded-2xl border border-black/10 bg-white p-5 shadow-sm sm:p-8">
         <fieldset>
