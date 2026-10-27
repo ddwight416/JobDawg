@@ -31,16 +31,15 @@ Upload image to `/images/` and link it below:
 ## Progress Summary - **Week #2:**  Monday, October 19th -  Sunday, October 25th
 
 ** What we completed this week:**  
--
--
+- Created the JobDawg Next.js app, including the splash page, navigation, and simulated login/sign-up flow.
+- Built the opportunity tracker, reusable job-list components, and controlled add-opportunity form.
 
 ** Issues / blockers encountered:**  
--  
--  
+- No blockers recorded this week.
 
 ** Goals for next week:**  
--  
--  
+- Test the tracker and form flows across signed-in and signed-out states.
+- Refine the opportunity list and prepare the app for data persistence in a later phase.
 
 ---
 
