@@ -46,16 +46,15 @@ Upload image to `/images/` and link it below:
 ## Progress Summary - **Week #3:**  Monday, October 26th -  Sunday, November 1st
 
 ** What we completed this week:**  
-- 
--  
+- Reviewed the current JobDawg implementation and updated the weekly status report to reflect the completed tracker, authentication, and splash-page work.
+- Confirmed that the project contains the signed-in tracker, opportunity form, reusable job-list components, and simulated authentication flow completed in the previous development cycle.
 
 ** Issues / blockers encountered:**  
--  
--  
+- No new blockers were recorded this week.
 
 ** Goals for next week:**  
--  
--  
+- Test the signed-in, signed-out, and add-opportunity flows and address any usability issues found.
+- Plan the data-persistence approach for opportunities and refine the tracker interface for the next project phase.
 
 ---
 
