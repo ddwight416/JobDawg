@@ -61,16 +61,16 @@ Upload image to `/images/` and link it below:
 ## Progress Summary - **Week #4:**  Monday, November 2nd -  Sunday, November 8th
 
 ** What we completed this week:**  
-- 
--  
+- Divided the remaining JobDawg functionality among team members to establish clear responsibilities and prepare for the final development phase.
+- Began implementing the foundational components for each assigned feature, focusing on completing the remaining functionality needed for the final project.
 
 ** Issues / blockers encountered:**  
--  
--  
+- No major blockers were encountered this week.
+- Some features remain in the early stages of development and will require integration and testing before finalization.
 
 ** Goals for next week:**  
--  
--  
+-  Merge individual team members’ contributions into the main project branch and resolve any integration conflicts.
+- Test newly implemented functionality to identify and address potential bugs or usability issues.
 
 ---
 
