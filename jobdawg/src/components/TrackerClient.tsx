@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   STATUSES,
@@ -22,7 +22,8 @@ const statusColors: Record<Status, string> = {
   Rejected: "bg-red-50 text-red-700",
 }; // statusColors
 
-export default function TrackerClient({ userName }: { userName: string }) {
+// children shows under the table (the not interested list)
+export default function TrackerClient({ userName, children }: { userName: string; children?: ReactNode }) {
   // state
   const [opportunities, setOpportunities] = useState<OpportunityData[]>([]); // the list
   const [isLoading, setIsLoading] = useState(true); // first load
@@ -49,9 +50,11 @@ export default function TrackerClient({ userName }: { userName: string }) {
           cache: "no-store",
         });
         // await the json
+
         const data: { opportunities?: OpportunityData[]; message?: string } =
           await response.json();
         // 401 / 500 throws so the catch shows it
+
         if (!response.ok) {
           throw new Error(data.message ?? `Request failed (${response.status})`);
         } // if
@@ -87,6 +90,7 @@ export default function TrackerClient({ userName }: { userName: string }) {
     setActionError("");
     setMessage("");
 
+    // send the request to the server
     try {
       // only send the field that changed
       const response = await fetch(`/api/opportunities/${id}`, {
@@ -317,6 +321,7 @@ export default function TrackerClient({ userName }: { userName: string }) {
           </table>
         </div>
       )}
+      {children}
     </section>
   );
 } // TrackerClient

@@ -11,7 +11,7 @@ export const STATUSES = [
   "Offer",
   "Rejected",
 ] as const;
-export const SOURCES = ["manual"] as const;
+export const SOURCES = ["manual", "recommended"] as const; // recommended = applied from a curated match
 
 // the default status for new opportunities
 export type OpportunityKind = (typeof OPPORTUNITY_TYPES)[number];

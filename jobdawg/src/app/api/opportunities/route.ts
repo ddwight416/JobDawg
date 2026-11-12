@@ -6,7 +6,7 @@ import { validateOpportunity } from "@/lib/validateOpportunity";
 
 /** Handles the CRUD ops for opportunities */
 
-// [id] is a dynamic route that awaits a promise
+// [id] is a dynamic route that awaits promise
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const onlyMine = searchParams.get("mine") === "true";
@@ -25,7 +25,10 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ message: "Please log in to see your tracker." }, { status: 401 });
       } // if
       filter.owner = sess.user.id;
-    } // if
+    } else {
+      // the public list leaves out jobs applied to from ai matches, those are only in that person's tracker
+      filter.source = { $ne: "recommended" };
+    } // else
 
     // connect & then run the query
     await connectMongoDB();

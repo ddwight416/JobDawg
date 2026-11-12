@@ -1,12 +1,23 @@
 import Image from "next/image";
 import Link from "next/link";
 import { auth } from "@/auth";
+import connectMongoDB from "@/config/mongodb";
+import User from "@/models/userSchema";
+import CuratedJobs from "@/components/CuratedJobs";
 
-/** Renders the splash page */
+// the logged in homepage depends on the user's answers
+export const dynamic = "force-dynamic";
+
+/** Renders the splash page, or the curated jobs once they're logged in */
 // await auth() to decide where get started goes, tracker or signup
 export default async function SplashPage() {
   const session = await auth();
   const isLoggedIn = Boolean(session?.user);
+
+  // logged in users get their homepage instead of the splash
+  if (session?.user?.id) {
+    return <LoggedInHome userId={session.user.id} userName={session.user.name ?? "Dawg"} />;
+  } // if
 
   // the background image is a photo of the UGA Arch
   return (
@@ -75,3 +86,55 @@ export default async function SplashPage() {
     </section>
   );
 } // SplashPage
+
+/** Homepage for logged in users */
+async function LoggedInHome({ userId, userName }: { userId: string; userName: string }) {
+  // did they do the questionnaire yet?
+  let hasPreferences = true;
+  try {
+    await connectMongoDB();
+    const user = await User.findById(userId).select("preferences.completedAt").lean();
+    hasPreferences = Boolean(user?.preferences?.completedAt);
+  } catch (error) {
+    // let CuratedJobs show the error instead
+    console.error("Loading homepage preferences failed:", error);
+  } // catch
+
+  // render the homepage with either the curated jobs or the questionnaire prompt
+  return (
+    <section className="mx-auto min-h-[calc(100vh-4rem)] max-w-5xl px-4 py-10 sm:px-6">
+      <div className="border-b border-black/10 pb-7">
+        <p className="text-sm font-semibold uppercase tracking-wider text-dawg">Home</p>
+        <h1 className="mt-2 text-3xl font-bold">Welcome back, {userName}</h1>
+        <p className="mt-2 text-neutral-600">
+          Jobs picked for you, plus everything you&rsquo;re tracking in{" "}
+          <Link href="/tracker" className="font-semibold text-dawg hover:underline">
+            My tracker
+          </Link>
+          .
+        </p>
+      </div>
+
+      <div className="mt-8">
+        {hasPreferences ? (
+          <CuratedJobs />
+        ) : (
+          // prompt new users to fill out the questionnaire
+          <div className="rounded-2xl border border-dawg/20 bg-white px-6 py-10 text-center shadow-sm">
+            <p className="text-sm font-semibold uppercase tracking-wider text-dawg">One quick step</p>
+            <h2 className="mt-2 text-2xl font-bold">Tell us what you&rsquo;re looking for</h2>
+            <p className="mx-auto mt-3 max-w-md text-neutral-600">
+              Answer a few questions about your experience and job preferences and we&rsquo;ll curate a list of jobs you can apply to right from here.
+            </p>
+            <Link
+              href="/preferences?welcome=1"
+              className="mt-6 inline-block rounded-full bg-dawg px-7 py-3 font-semibold text-white hover:bg-dawg-dark"
+            >
+              Start the questionnaire &rarr;
+            </Link>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+} // LoggedInHome

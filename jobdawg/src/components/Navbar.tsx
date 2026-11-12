@@ -13,6 +13,7 @@ const publicLinks = [{ href: "/jobs", label: "Find opportunities" }];
 const privateLinks = [
   { href: "/tracker", label: "My tracker" },
   { href: "/tracker/add", label: "Add opportunity" },
+  { href: "/preferences", label: "Preferences" },
 ];
 
 // navbar componnents tha displays the link
@@ -39,8 +40,9 @@ export default function Navbar({ userName }: { userName: string | null }) {
   return (
     <header className="sticky top-0 z-50 border-b border-black/5 bg-white/85 backdrop-blur">
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        {/* the logo goes to find opportunities */}
         <Link
-          href="/"
+          href="/jobs"
           className="flex items-center gap-2"
           onClick={() => setMenuOpen(false)}
         >

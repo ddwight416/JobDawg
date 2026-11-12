@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 // next 16 renamed middleware.ts to proxy.ts, runs before a matching page loads
 // auth() gives us request.auth which is the session or null
 export const proxy = auth((request) => {
+  
   // is someone logged in?
   const isAuthenticated = !!request.auth?.user;
   const { pathname, search } = request.nextUrl;
@@ -32,5 +33,5 @@ export const proxy = auth((request) => {
 // only run on these routes
 // api routes check auth() themselves so they can return a 401 json
 export const config = {
-  matcher: ["/tracker/:path*", "/login", "/signup"],
+  matcher: ["/tracker/:path*", "/preferences", "/login", "/signup"],
 }; // config

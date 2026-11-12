@@ -1,18 +1,20 @@
 import { auth } from "@/auth";
 import connectMongoDB from "@/config/mongodb";
-import Opportunity from "@/models/opportunitySchema";
-import Joblist from "@/components/JobList";
-import { toPlain } from "@/lib/serialize";
-import type { OpportunityData } from "@/lib/opportunityOptions";
+import User from "@/models/userSchema";
+import Link from "next/link";
+import CuratedJobs from "@/components/CuratedJobs";
 
 // always read fresh from mongodb, no cache
 export const dynamic = "force-dynamic";
 
-/** Displays the public list of jobs */
+/** Displays the ai picked jobs */
 export default async function JobsPage() {
-  // run both promises at once, who's looking & every opportunity
-  const [session, result] = await Promise.all([auth(), loadOpportunities()]);
+  // who's looking, & whether they've done the questionnaire
+  const session = await auth();
+  const userId = session?.user?.id ?? null;
+  const hasPreferences = userId ? await loadHasPreferences(userId) : false;
 
+  // the page
   return (
     <main className="min-h-screen bg-cream px-6 py-10">
       <div className="mx-auto max-w-5xl">
@@ -20,14 +22,26 @@ export default async function JobsPage() {
         <p className="mt-2 text-gray-600">
           Jobs, internships, and volunteer roles in Athens and beyond.
         </p>
+        {/* the ai layer, curated jobs once they've done the questionnaire */}
         <div className="mt-8">
-          {/* error, empty msg, or the list */}
-          {result.error ? (
-            <p className="rounded-2xl bg-red-50 px-5 py-4 font-semibold text-red-700">{result.error}</p>
-          ) : result.jobs.length === 0 ? (
-            <p className="text-gray-600">No opportunities have been posted yet.</p>
+          {hasPreferences ? (
+            <CuratedJobs />
           ) : (
-            <Joblist jobs={result.jobs} currentUserId={session?.user?.id ?? null} />
+            <div className="rounded-2xl border border-dawg/20 bg-white px-6 py-8 text-center shadow-sm">
+              <p className="text-sm font-semibold uppercase tracking-wider text-dawg">AI matches</p>
+              <h2 className="mt-2 text-2xl font-bold">Get jobs picked for you</h2>
+              <p className="mx-auto mt-3 max-w-md text-neutral-600">
+                {userId
+                  ? "Answer a few questions (or drop in your resume) and AI will curate jobs you can apply to right from here."
+                  : "Log in and answer a few questions, and AI will curate jobs you can apply to right from here."}
+              </p>
+              <Link
+                href={userId ? "/preferences?welcome=1" : "/login?callbackUrl=/jobs"}
+                className="mt-6 inline-flex items-center justify-center rounded-full bg-dawg px-7 py-3 font-semibold text-white hover:bg-dawg-dark"
+              >
+                {userId ? "Start the questionnaire →" : "Log in →"}
+              </Link>
+            </div>
           )}
         </div>
       </div>
@@ -35,17 +49,14 @@ export default async function JobsPage() {
   );
 } // JobsPage
 
-// reads the db w its own try/catch so an error shows a msg instead of crashing
-async function loadOpportunities(): Promise<{ jobs: OpportunityData[]; error?: string }> {
+// did they do the questionnaire? a db error just hides the ai picks
+async function loadHasPreferences(userId: string): Promise<boolean> {
   try {
     await connectMongoDB();
-    const docs = await Opportunity.find()
-      .populate("owner", "username")
-      .sort({ createdAt: -1 })
-      .lean();
-    return { jobs: toPlain<OpportunityData[]>(docs) };
+    const user = await User.findById(userId).select("preferences.completedAt").lean();
+    return Boolean(user?.preferences?.completedAt);
   } catch (error) {
-    console.error("Loading /jobs failed:", error);
-    return { jobs: [], error: "Could not load opportunities right now." };
+    console.error("Loading preferences for /jobs failed:", error);
+    return false;
   } // catch
-} // loadOpportunities
+} // loadHasPreferences

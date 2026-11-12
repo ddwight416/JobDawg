@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import connectMongoDB from "@/config/mongodb";
 import User from "@/models/userSchema";
+import { buildVerificationLink, createVerificationToken, sendVerificationEmail } from "@/lib/email";
 
 /** Handles the creation of new user accounts. */
 
@@ -57,14 +58,32 @@ export async function POST(request: NextRequest) {
     // hash using bcrypt which results in a str
     const hashedPassword = await bcrypt.hash(pass, SALT_ROUNDS);
 
-    // save the new user and resolve the promise to the new user document
-    const newUser = await User.create({ username: user, email, password: hashedPassword });
+    // token for the verify link, only the hash is saved
+    const { token, hash, expires } = createVerificationToken();
+
+    // save the new user as unverified and resolve the promise to the new user document
+    const newUser = await User.create({
+      username: user,
+      email,
+      password: hashedPassword,
+      emailVerified: false,
+      verificationTokenHash: hash,
+      verificationTokenExpires: expires,
+      verificationEmailSentAt: new Date(),
+    });
+
+    // send the verify email thru resend, the account still exists if this fails so they can resend
+    const link = buildVerificationLink(request.nextUrl.origin, token);
+    const { sent } = await sendVerificationEmail({ username: newUser.username, email, link });
 
     // 201 is created and returns the new user id
     return NextResponse.json(
       {
         // success message and the new user info
-        message: "Account created. You can log in now.",
+        message: sent
+          ? "Account created. Check your email for a verification link."
+          : "Account created, but we couldn't send the verification email. Try resending it.",
+        emailSent: sent,
         user: { id: newUser._id.toString(), username: newUser.username, email: newUser.email },
       },
       { status: 201 }
