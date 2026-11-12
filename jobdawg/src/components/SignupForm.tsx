@@ -56,7 +56,7 @@ export default function SignupForm() {
       });
 
       // read the body, another promise
-      const data: { message?: string; emailSent?: boolean } = await response.json();
+      const data: { message?: string } = await response.json();
 
       // not ok shows the server's msg
       if (!response.ok) {
@@ -64,12 +64,10 @@ export default function SignupForm() {
         return;
       } // if
 
-      // 201 so clear the pass from state & tell them to check their email
+      // 201 so clear the pass from state & go to login
       const email = form.email;
       setForm(emptyForm);
-      router.push(
-        `/verify-email?email=${encodeURIComponent(email)}&sent=${data.emailSent ? "1" : "0"}`
-      );
+      router.push(`/login?registered=1&email=${encodeURIComponent(email)}`);
     } catch (err) {
       console.error("Signup request failed:", err);
       setError("Something went wrong. Please try again.");

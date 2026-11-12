@@ -51,12 +51,6 @@ export const {
             return null;
           } // if
 
-          // must click the email link first, older accounts w no field are let through
-          if (user.emailVerified === false) {
-            console.log("Login blocked: email not verified for", email);
-            return null;
-          } // if
-
           // success, this goes to the jwt() callback
           return {
             id: user._id.toString(),

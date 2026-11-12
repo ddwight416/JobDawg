@@ -17,13 +17,6 @@ export interface IUser {
   email: string;
   password: string; // bcrypt hash, not plain text
 
-  // email verification, false until they click the link
-  // accounts made before verification existed don't have the field so they still work
-  emailVerified?: boolean;
-  verificationTokenHash?: string | null; // sha256 of the token, never the raw token
-  verificationTokenExpires?: Date | null;
-  verificationEmailSentAt?: Date | null; // so resend can't spam
-
   // onboarding questionnaire answers, null until they fill it out
   preferences?: (Omit<PreferencesData, "completedAt"> & { completedAt: Date }) | null;
 
@@ -103,12 +96,6 @@ const userSchema = new Schema<IUser>(
       type: String,
       required: [true, "Password is required"],
     },
-
-    // no default on purpose, see the interface comment
-    emailVerified: { type: Boolean },
-    verificationTokenHash: { type: String, default: null, index: true },
-    verificationTokenExpires: { type: Date, default: null },
-    verificationEmailSentAt: { type: Date, default: null },
 
     preferences: { type: preferencesSchema, default: null },
     recommendations: { type: [recommendationSchema], default: [] },

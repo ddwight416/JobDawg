@@ -6,11 +6,11 @@ import LoginForm from "@/components/LoginForm";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ registered?: string; verified?: string; email?: string; callbackUrl?: string }>;
+  searchParams: Promise<{ registered?: string; email?: string; callbackUrl?: string }>;
 }) {
   
   // searchParams is a promise so await it
-  const { registered, verified, email, callbackUrl } = await searchParams;
+  const { registered, email, callbackUrl } = await searchParams;
 
   // only redirect inside our site, never to another one (open redirect)
   const safeCallbackUrl =
@@ -22,7 +22,6 @@ export default async function LoginPage({
   return (
     <LoginForm
       justRegistered={registered === "1"}
-      justVerified={verified === "1"}
       initialEmail={email ?? ""}
       callbackUrl={safeCallbackUrl}
     />

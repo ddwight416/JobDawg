@@ -4,14 +4,12 @@ import { useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { doCredentialLogin } from "@/actions";
-import ResendVerification from "./ResendVerification";
 
 /** Renders the login form */
 
 // props for the login form
 interface LoginFormProps {
   justRegistered?: boolean; // true when signup sent us here
-  justVerified?: boolean; // true when the verify email link sent us here
   initialEmail?: string; // prefill the email after signing up
   callbackUrl?: string; // where the proxy wanted to send the user
 } // LoginFormProps
@@ -23,7 +21,6 @@ const inputClass =
 // function component for the login form
 export default function LoginForm({
   justRegistered = false,
-  justVerified = false,
   initialEmail = "",
   callbackUrl = "/",
 }: LoginFormProps) {
@@ -33,13 +30,11 @@ export default function LoginForm({
   const [form, setForm] = useState({ email: initialEmail, password: "" });
   const [error, setError] = useState(""); // red msg under the title
   const [isSubmitting, setIsSubmitting] = useState(false); // disables the button
-  const [needsVerification, setNeedsVerification] = useState(false); // shows the resend link
 
   // keeps state in sync w what they type
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     setForm({ ...form, [event.target.name]: event.target.value });
     setError(""); // hide the old error once they start fixing it
-    setNeedsVerification(false);
   } // handleChange
 
   // handles submit, preventDefault stops the page reload
@@ -58,7 +53,6 @@ export default function LoginForm({
       // wrong email or pass
       if (!result.success) {
         setError(result.error ?? "Invalid email or password.");
-        setNeedsVerification(Boolean(result.needsVerification));
         setForm((current) => ({ ...current, password: "" })); // clear the pass
         return;
       } // if
@@ -87,12 +81,7 @@ export default function LoginForm({
         <h1 className="text-2xl font-bold">Welcome back</h1>
 
         {/* shown after a successful signup */}
-        {justVerified && !error && (
-          <p role="status" className="mt-4 rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
-            Email verified! Log in to get started.
-          </p>
-        )}
-        {justRegistered && !justVerified && !error && (
+        {justRegistered && !error && (
           <p role="status" className="mt-4 rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
             Account created! Log in to get started.
           </p>
@@ -100,14 +89,9 @@ export default function LoginForm({
 
         {/* shown after a failed login */}
         {error && (
-          <div role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-            <p>{error}</p>
-            {needsVerification && (
-              <div className="mt-2">
-                <ResendVerification initialEmail={form.email} compact />
-              </div>
-            )}
-          </div>
+          <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+            {error}
+          </p>
         )}
 
         <div className="mt-6 space-y-4">
