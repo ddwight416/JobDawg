@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 
+/** Connects to MongoDB Atlas */
 
 const connectMongoDB = async (): Promise<void> => {
   

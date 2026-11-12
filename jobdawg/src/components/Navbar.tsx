@@ -3,8 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useAuth } from "./AuthContext";
+import { usePathname } from "next/navigation";
+import LogoutButton from "./LogoutButton";
 
 // navbar component that displays links based on the state
 const publicLinks = [{ href: "/jobs", label: "Find opportunities" }];
@@ -16,31 +16,24 @@ const privateLinks = [
 ];
 
 // navbar componnents tha displays the link
-export default function Navbar() {
-  const { isLoggedIn, ready, logout } = useAuth();
+// userName comes from auth() in layout.tsx, null means logged out
+export default function Navbar({ userName }: { userName: string | null }) {
+  const isLoggedIn = Boolean(userName);
   const pathname = usePathname();
-  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
 
   // if user is logged in, show private links, otherwise show public links
   const links = isLoggedIn ? [...publicLinks, ...privateLinks] : publicLinks;
 
-  // handle logout
-  function handleLogout() {
-    logout();
-    setMenuOpen(false);
-    router.push("/");
-  }
-
   // returns the class for the link 
-  function linkClass(href) {
+  function linkClass(href: string) {
     const active = pathname === href;
     return `rounded-full px-4 py-2 text-sm font-medium transition-colors ${
       active
         ? "bg-dawg-light text-dawg"
         : "text-neutral-700 hover:bg-neutral-100 hover:text-ink"
     }`;
-  }
+  } // linkClass
 
   // render the navbar
   return (
@@ -64,7 +57,7 @@ export default function Navbar() {
           </span>
         </Link>
 
-        {/* Desktop links */}
+        {/* desktop links */}
         <div className="hidden items-center gap-1 md:flex">
           {links.map((link) => (
             <Link key={link.href} href={link.href} className={linkClass(link.href)}>
@@ -73,15 +66,15 @@ export default function Navbar() {
           ))}
         </div>
 
-        {/* Desktop auth buttons (conditionally rendered) */}
+        {/* desktop auth buttons */}
         <div className="hidden items-center gap-2 md:flex">
-          {!ready ? null : isLoggedIn ? (
-            <button
-              onClick={handleLogout}
-              className="rounded-full bg-dawg px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-dawg-dark"
-            >
-              Sign Out
-            </button>
+          {isLoggedIn ? (
+            <>
+              <span className="text-sm font-medium text-neutral-700">
+                Welcome, <span className="font-semibold text-ink">{userName}</span>
+              </span>
+              <LogoutButton />
+            </>
           ) : (
             <>
               <Link
@@ -100,7 +93,7 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile menu toggle */}
+        {/* mobile menu toggle */}
         <button
           onClick={() => setMenuOpen(!menuOpen)}
           className="rounded-md p-2 text-neutral-700 hover:bg-neutral-100 md:hidden"
@@ -117,7 +110,7 @@ export default function Navbar() {
         </button>
       </nav>
 
-      {/* Mobile menu */}
+      {/* mobile menu */}
       {menuOpen && (
         <div className="border-t border-black/5 bg-white px-4 pb-4 pt-2 md:hidden">
           <div className="flex flex-col gap-1">
@@ -133,13 +126,13 @@ export default function Navbar() {
             ))}
           </div>
           <div className="mt-3 flex gap-2">
-            {!ready ? null : isLoggedIn ? (
-              <button
-                onClick={handleLogout}
-                className="flex-1 rounded-full bg-dawg px-5 py-2 text-sm font-semibold text-white"
-              >
-                Sign Out
-              </button>
+            {isLoggedIn ? (
+              <div className="flex w-full flex-col gap-2">
+                <p className="px-4 text-sm font-medium text-neutral-700">
+                  Welcome, <span className="font-semibold text-ink">{userName}</span>
+                </p>
+                <LogoutButton className="w-full" onLoggedOut={() => setMenuOpen(false)} />
+              </div>
             ) : (
               <>
                 <Link
@@ -163,4 +156,4 @@ export default function Navbar() {
       )}
     </header>
   );
-}
+} // Navbar

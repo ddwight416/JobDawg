@@ -1,17 +1,17 @@
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
-import { useAuth } from "@/components/AuthContext";
+import { auth } from "@/auth";
 
-// this is the splash page that users see when they first land on the site.
-export default function SplashPage() {
-  const { isLoggedIn } = useAuth();
+/** Renders the splash page */
+// await auth() to decide where get started goes, tracker or signup
+export default async function SplashPage() {
+  const session = await auth();
+  const isLoggedIn = Boolean(session?.user);
 
   // the background image is a photo of the UGA Arch
   return (
     <section className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden">
-      {/* The Arch sits in the middle of this photo, so it stays fully in view at any screen size */}
+      {/* the arch is centered so it stays in view on any screen */}
 
       {/* image path */}
       <Image
@@ -74,4 +74,4 @@ export default function SplashPage() {
       </p>
     </section>
   );
-}
+} // SplashPage
