@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+/** Shows the sign in card for logged out users */
 export default function AccessRequired() {
   return (
     <section className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
@@ -26,4 +27,4 @@ export default function AccessRequired() {
       </div>
     </section>
   );
-}
+} // AccessRequired

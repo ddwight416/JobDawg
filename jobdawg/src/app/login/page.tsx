@@ -1,0 +1,28 @@
+import LoginForm from "@/components/LoginForm";
+
+/** Reads the query string and passes it to the login form */
+
+// we can read the query string in a server component but not client
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ registered?: string; email?: string; callbackUrl?: string }>;
+}) {
+  
+  // searchParams is a promise so await it
+  const { registered, email, callbackUrl } = await searchParams;
+
+  // only redirect inside our site, never to another one (open redirect)
+  const safeCallbackUrl =
+    callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
+      ? callbackUrl
+      : "/tracker";
+
+  return (
+    <LoginForm
+      justRegistered={registered === "1"}
+      initialEmail={email ?? ""}
+      callbackUrl={safeCallbackUrl}
+    />
+  );
+} // LoginPage
