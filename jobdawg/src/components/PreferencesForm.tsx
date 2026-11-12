@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { OPPORTUNITY_TYPES, WORK_MODES } from "@/lib/opportunityOptions";
 import {
@@ -10,6 +10,7 @@ import {
   SCHOOL_YEARS,
   type PreferencesFormValues,
 } from "@/lib/preferenceOptions";
+import LoadingProgress, { useLoadingProgress, type LoadingStage } from "@/components/LoadingProgress";
 
 /** The onboarding questionnaire, also used later to edit the answers */
 
@@ -39,6 +40,16 @@ const FIELD_LABELS: Partial<Record<keyof PreferencesFormValues, string>> = {
   availability: "availability",
 }; // FIELD_LABELS
 
+// reading a resume usually takes about 5s
+const RESUME_EXPECTED_MS = 5000;
+const RESUME_STAGES: LoadingStage[] = [
+  { at: 0, label: "Uploading your resume…" },
+  { at: 12, label: "Scanning it with AI…" },
+  { at: 50, label: "Pulling out your skills & experience…" },
+  { at: 80, label: "Filling in your answers…" },
+  { at: 90, label: "Almost there, finishing up…" },
+];
+
 // the form itself and the associated process (step by step)
 export default function PreferencesForm({
   initialValues,
@@ -53,6 +64,7 @@ export default function PreferencesForm({
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [isLeaving, startLeaving] = useTransition(); // true while the homepage loads after "see my curated jobs"
   const dialogRef = useRef<HTMLDivElement>(null);
   const isLastStep = step === STEPS.length - 1;
 
@@ -62,17 +74,24 @@ export default function PreferencesForm({
   const [isDragging, setIsDragging] = useState(false);
   const [resumeNote, setResumeNote] = useState(""); // what got filled in
   const [resumeError, setResumeError] = useState("");
+  const resumeLoader = useLoadingProgress(isReading, RESUME_EXPECTED_MS);
 
   // focus the popup when it opens & let escape close it
   useEffect(() => {
     if (!showSuccess) return;
     dialogRef.current?.focus();
+    router.prefetch("/"); // start loading the homepage now so the button feels instant
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setShowSuccess(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [showSuccess]);
+  }, [showSuccess, router]);
+
+  // the homepage is force-dynamic so push already gets fresh answers, a refresh right after would re-render this page instead
+  function goToMatches() {
+    startLeaving(() => router.push("/"));
+  } // goToMatches
 
   // text, select & radio inputs
   function handleChange(event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
@@ -212,16 +231,22 @@ export default function PreferencesForm({
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
           className={`mb-7 flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-5 py-6 text-center transition-colors sm:flex-row sm:text-left ${
-            isDragging ? "border-dawg bg-dawg-light" : "border-neutral-300 bg-cream/60"
+            isDragging
+              ? "border-dawg bg-dawg-light"
+              : resumeLoader.visible
+                ? "border-dawg/40 bg-white motion-safe:animate-card-wait"
+                : "border-neutral-300 bg-cream/60"
           }`}
         >
-          <div className="flex-1">
-            <p className="font-semibold">{isReading ? "Reading your resume…" : "Have a resume? Drop it here"}</p>
-            <p className="mt-1 text-sm text-neutral-600">
-              {isReading
-                ? "This takes a few seconds."
-                : "We'll fill in the questions from it (PDF or text, up to 5 MB). You can still change every answer."}
-            </p>
+          <div className="w-full flex-1">
+            <p className="font-semibold">{resumeLoader.visible ? "Reading your resume…" : "Have a resume? Drop it here"}</p>
+            {resumeLoader.visible ? (
+              <LoadingProgress progress={resumeLoader.progress} stages={RESUME_STAGES} className="mt-3" />
+            ) : (
+              <p className="mt-1 text-sm text-neutral-600">
+                We&rsquo;ll fill in the questions from it (PDF or text, up to 5 MB). You can still change every answer.
+              </p>
+            )}
           </div>
           <input
             ref={fileRef}
@@ -233,7 +258,7 @@ export default function PreferencesForm({
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            disabled={isReading}
+            disabled={isReading || resumeLoader.visible}
             className="inline-flex shrink-0 items-center justify-center rounded-full border border-dawg px-5 py-2 text-sm font-semibold leading-5 text-dawg hover:bg-dawg-light disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isReading ? "Reading…" : "Upload resume"}
@@ -447,19 +472,22 @@ export default function PreferencesForm({
               <button
                 type="button"
                 onClick={() => setShowSuccess(false)}
-                className="rounded-full border border-neutral-300 px-5 py-2.5 font-semibold hover:bg-neutral-50"
+                disabled={isLeaving}
+                className="inline-flex items-center justify-center whitespace-nowrap rounded-full border border-neutral-300 px-5 py-2.5 text-center font-semibold hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Edit my answers
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  router.push("/");
-                  router.refresh();
-                }}
-                className="rounded-full bg-dawg px-5 py-2.5 font-semibold text-white hover:bg-dawg-dark"
+                onClick={goToMatches}
+                disabled={isLeaving}
+                aria-busy={isLeaving}
+                className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-dawg px-5 py-2.5 text-center font-semibold text-white hover:bg-dawg-dark disabled:cursor-wait disabled:opacity-80"
               >
-                See my curated jobs &rarr;
+                {isLeaving && (
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true" />
+                )}
+                {isLeaving ? "Opening your matches…" : <>See my curated jobs &rarr;</>}
               </button>
             </div>
           </div>

@@ -229,3 +229,8 @@ export interface RecommendationData {
   opportunityId?: string | null; // set once they apply & it's in the tracker
   tracked?: boolean; // computed by the api, true while it's still in the tracker
 } // RecommendationData
+
+/** True when the link is our google jobs search for the role instead of the posting itself, so the button can say so */
+export function isRoleSearchLink(link: string): boolean {
+  return link.startsWith("https://www.google.com/search?");
+} // isRoleSearchLink

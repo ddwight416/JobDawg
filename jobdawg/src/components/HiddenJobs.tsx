@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { RecommendationData } from "@/lib/preferenceOptions";
+import { isRoleSearchLink, type RecommendationData } from "@/lib/preferenceOptions";
 
 /** The not interested section of the tracker, to revisit jobs they passed on */
 // a hidden job never comes back in their matches until they move it back here
@@ -17,6 +17,7 @@ export default function HiddenJobs({ initialJobs }: { initialJobs: Recommendatio
     setMessage("");
     setError("");
    
+    // call the API to move it back to their matches
     try {
       const resp = await fetch("/api/recommendations/restore", {
         method: "POST",
@@ -75,7 +76,7 @@ export default function HiddenJobs({ initialJobs }: { initialJobs: Recommendatio
                   rel="noopener noreferrer"
                   className="hidden rounded-full px-3 py-1.5 text-sm font-semibold leading-5 text-dawg hover:bg-dawg-light sm:inline-flex"
                 >
-                  View posting ↗
+                  {isRoleSearchLink(job.applicationLink) ? "Find posting ↗" : "View posting ↗"}
                 </a>
                 <button
                   type="button"

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { RecommendationData } from "@/lib/preferenceOptions";
+import LoadingProgress, { useLoadingProgress, type LoadingStage } from "@/components/LoadingProgress";
 
 /** The gemini curated jobs on the homepage & find opportunities */
 
@@ -13,6 +14,19 @@ import type { RecommendationData } from "@/lib/preferenceOptions";
 const VISIBLE_COUNT = 8;
 // the job they went off to apply to, kept in the browser so the question survives closing the tab
 const PENDING_KEY = "jobdawg:pendingApply";
+// a fresh list of 8 usually takes about 7s
+const CURATE_EXPECTED_MS = 7000;
+const CURATE_STAGES: LoadingStage[] = [
+  { at: 0, label: "Reading your preferences…" },
+  { at: 15, label: "Asking AI for roles that fit you…" },
+  { at: 55, label: "Checking each match against your experience…" },
+  { at: 80, label: "Writing up why each one fits…" },
+  { at: 90, label: "Almost there, finishing up…" },
+];
+// skeleton cards shown while curating
+const SKELETON_COUNT = 4;
+// gap between each card's color shift, so they ripple instead of blinking together
+const CARD_STAGGER_S = 0.45;
 
 type PendingApply = Pick<RecommendationData, "id" | "title" | "organization">;
 
@@ -51,6 +65,7 @@ export default function CuratedJobs() {
   const [isConfirming, setIsConfirming] = useState(false);
   const [hidden, setHidden] = useState<RecommendationData | null>(null); // last job they passed on, for undo
   const dialogRef = useRef<HTMLDivElement>(null);
+  const loader = useLoadingProgress(isLoading || isRefreshing, CURATE_EXPECTED_MS);
 
   // the visible cards and empty slots
   const visible = jobs.slice(0, VISIBLE_COUNT);
@@ -224,6 +239,7 @@ export default function CuratedJobs() {
     } // catch
   } // handleUndoHide
 
+  // the main renderm 
   return (
     <div>
       {/* header */}
@@ -234,10 +250,11 @@ export default function CuratedJobs() {
             Picked by AI from your experience & preferences. Apply here and we&rsquo;ll add it to your tracker.
           </p>
         </div>
-        <div className="flex gap-2">
+        {/* shrink-0 & nowrap keep the buttons on one line, the long description used to squeeze them into two */}
+        <div className="flex shrink-0 gap-2">
           <Link
             href="/preferences"
-            className="inline-flex items-center justify-center rounded-full border border-neutral-300 px-4 py-2 text-sm font-semibold leading-5 hover:bg-neutral-50"
+            className="inline-flex items-center justify-center whitespace-nowrap rounded-full border border-neutral-300 bg-white px-4 py-2 text-center text-sm font-semibold leading-5 hover:bg-neutral-50"
           >
             Edit preferences
           </Link>
@@ -245,7 +262,7 @@ export default function CuratedJobs() {
             type="button"
             onClick={handleRefresh}
             disabled={isLoading || isRefreshing}
-            className="inline-flex items-center justify-center rounded-full border border-dawg px-4 py-2 text-sm font-semibold leading-5 text-dawg hover:bg-dawg-light disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center justify-center whitespace-nowrap rounded-full border border-dawg px-4 py-2 text-center text-sm font-semibold leading-5 text-dawg hover:bg-dawg-light disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isRefreshing ? "Finding new matches…" : "Refresh matches"}
           </button>
@@ -286,14 +303,16 @@ export default function CuratedJobs() {
       )}
 
       {/* loading, error, empty or the cards */}
-      {isLoading || isRefreshing ? (
+      {isLoading || isRefreshing || loader.visible ? (
         <div className="mt-6">
-          <p className="text-sm font-medium text-neutral-500" role="status">
-            Curating jobs that match your answers… this takes a few seconds.
-          </p>
-          <div className="mt-4 grid gap-5 md:grid-cols-2">
-            {[0, 1, 2, 3].map((index) => (
-              <div key={index} className="h-56 animate-pulse rounded-2xl border border-black/5 bg-white" />
+          <LoadingProgress progress={loader.progress} stages={CURATE_STAGES} />
+          <div className="mt-5 grid gap-5 md:grid-cols-2" aria-hidden="true">
+            {Array.from({ length: SKELETON_COUNT }, (_, index) => (
+              <div
+                key={index}
+                className="h-56 rounded-2xl border border-black/5 bg-white motion-safe:animate-card-wait"
+                style={{ animationDelay: `${index * CARD_STAGGER_S}s` }}
+              />
             ))}
           </div>
         </div>
@@ -383,7 +402,11 @@ export default function CuratedJobs() {
 
           {/* a slot waiting on its replacement */}
           {Array.from({ length: placeholders }, (_, index) => (
-            <li key={`refill-${index}`} className="flex h-56 animate-pulse items-center justify-center rounded-2xl border border-black/5 bg-white">
+            <li
+              key={`refill-${index}`}
+              className="flex h-56 items-center justify-center rounded-2xl border border-black/5 bg-white motion-safe:animate-card-wait"
+              style={{ animationDelay: `${index * CARD_STAGGER_S}s` }}
+            >
               <span className="text-sm font-medium text-neutral-400">Finding another match…</span>
             </li>
           ))}

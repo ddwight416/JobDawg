@@ -8,6 +8,22 @@
   --color-cream: #f8f4f3;
   --color-ink: #161616;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* waiting cards drift white -> soft pink -> cream & back, use as motion-safe:animate-card-wait */
+  --animate-card-wait: card-wait 3.6s ease-in-out infinite;
+
+  @keyframes card-wait {
+    0%,
+    100% {
+      background-color: #ffffff;
+    }
+    40% {
+      background-color: var(--color-dawg-light);
+    }
+    70% {
+      background-color: var(--color-cream);
+    }
+  }
 }
 
 body {

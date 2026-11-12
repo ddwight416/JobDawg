@@ -17,6 +17,12 @@ const DEFAULT_MODELS = ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3.8
 
 // a normal answer takes 2-8s, so a call stuck past this moves on to the next model
 const REQUEST_TIMEOUT_MS = 20_000;
+// searching the web first takes longer, so a searching call gets more time
+const SEARCH_TIMEOUT_MS = 40_000;
+
+// GEMINI_SEARCH=1 lets gemini google for real open postings & link straight to them
+// off by default: google search needs billing turned on for the gemini key (the free key gets a 429 on every search)
+const USE_SEARCH = process.env.GEMINI_SEARCH === "1";
 export const RECOMMENDATION_COUNT = 8;
 // one call per list on purpose
 
@@ -47,8 +53,14 @@ const responseSchema = {
   },
 }; // responseSchema
 
+// the link rule, w search on gemini can find the posting itself, without it a made up posting url would just 404
+const LINK_RULE_SEARCH =
+  "- Use Google Search to find real postings that are open right now. applicationLink must be the URL of that specific posting (the job's own page on the employer's site, Handshake, Greenhouse, Lever, Workday, LinkedIn or Indeed), copied from your search results. Never invent a URL, and skip a job if you can't find its posting.";
+const LINK_RULE_NO_SEARCH =
+  "- applicationLink must be a real, stable URL where they can apply: the organization's official careers or jobs page (for example https://careers.example.com) or UGA's Handshake (https://uga.joinhandshake.com). Never invent a URL with a made-up job id or path.";
+
 // turns the answers into the prompt, exclude is jobs they've already seen or passed on
-function buildPrompt(prefs: PreferencesData, count: number, exclude: string[]): string {
+function buildPrompt(prefs: PreferencesData, count: number, exclude: string[], search: boolean): string {
   const list = (items: string[]) => (items.length > 0 ? items.join(", ") : "no preference");
   const skip =
     exclude.length > 0
@@ -78,7 +90,7 @@ Rules:
 - Only recommend real organizations that actually hire for roles like this (companies, UGA departments, labs, nonprofits, government). Mix well-known employers with Georgia / Athens-area ones when they fit.
 - Only use the opportunity types the student picked.
 - Match their experience level. Students with little experience should get entry-level roles and internships, not senior roles.
-- applicationLink must be a real, stable URL where they can apply: the organization's official careers or jobs page (for example https://careers.example.com) or UGA's Handshake (https://uga.joinhandshake.com). Never invent a URL with a made-up job id or path.
+${search ? LINK_RULE_SEARCH : LINK_RULE_NO_SEARCH}
 - title is a specific role name, under 80 characters.
 - pay is a realistic estimate like "$18-22/hr" or "Unpaid", or an empty string if unknown.
 - workMode is On-site, Hybrid, Remote, or Unknown.
@@ -88,9 +100,14 @@ Rules:
 - No duplicate organizations.${skip}`;
 } // buildPrompt
 
-// one call to one model, returns the raw json text
-// parts is the prompt plus any file (a resume pdf), schema is the json shape it has to answer with
-async function callModel(model: string, apiKey: string, parts: object[], schema: object): Promise<string> {
+// one call to one model, returns the raw json text parts is the prompt plus any file (a resume pdf), schema is the json shape it has to answer with search turns on gemini's google search tool so it can look up real postings
+async function callModel(
+  model: string,
+  apiKey: string,
+  parts: object[],
+  schema: object,
+  { search = false }: { search?: boolean } = {}
+): Promise<string> {
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
@@ -98,6 +115,7 @@ async function callModel(model: string, apiKey: string, parts: object[], schema:
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         contents: [{ role: "user", parts }],
+        ...(search ? { tools: [{ google_search: {} }] } : {}),
         generationConfig: {
           responseMimeType: "application/json",
           responseSchema: schema,
@@ -106,10 +124,11 @@ async function callModel(model: string, apiKey: string, parts: object[], schema:
           thinkingConfig: { thinkingLevel: "low" },
         },
       }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(search ? SEARCH_TIMEOUT_MS : REQUEST_TIMEOUT_MS),
     }
   );
 
+  // gemini's error messages are in the json body, not the http status
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const reason = data?.error?.message ?? `HTTP ${response.status}`;
@@ -129,11 +148,30 @@ function clean(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 } // clean
 
-// a search link to fall back on if gemini's link looks wrong
-function searchLink(title: string, organization: string): string {
-  const query = encodeURIComponent(`${title} ${organization} apply`);
-  return `https://www.google.com/search?q=${query}`;
+// a google jobs search for this exact role at this company, used when gemini's link is missing or just a careers homepage
+// ibp=htl;jobs opens google's jobs panel, which lists the actual postings w their apply buttons
+export function searchLink(title: string, organization: string): string {
+  const query = encodeURIComponent(`${title} ${organization}`);
+  return `https://www.google.com/search?q=${query}&ibp=htl;jobs`;
 } // searchLink
+
+// path pieces that only mean "our careers site", not one posting
+const GENERIC_PATH_PARTS = new Set([
+  "careers", "career", "jobs", "job", "join", "join-us", "joinus", "work-with-us", "workwithus", "opportunities",
+  "employment", "students", "student", "university", "internships", "internship", "early-careers", "earlycareers",
+  "apply", "search", "openings", "positions", "home", "index.html", "stu", "postings", "en", "en-us", "us",
+]);
+
+// true when a link is a careers homepage or a handshake/job board front page instead of one posting
+export function isGenericLink(link: string): boolean {
+  try {
+    const url = new URL(link);
+    const parts = url.pathname.toLowerCase().split("/").filter(Boolean);
+    return parts.every((part) => GENERIC_PATH_PARTS.has(part)) && !url.search;
+  } catch {
+    return true;
+  } // catch
+} // isGenericLink
 
 // a company name boiled down so "Mailchimp (Intuit)", "The Mailchimp Co." & "mailchimp" all match
 export function normalizeOrg(name: string): string {
@@ -163,6 +201,7 @@ function parseRecommendations(text: string, prefs: PreferencesData, count: numbe
     throw new Error("Gemini did not return valid JSON");
   } // catch
   
+  // gemini's schema is an array of objects, but it can return a single object or a string if it got confused
   if (!Array.isArray(raw)) throw new Error("Gemini did not return a list");
 
   // keep track of what we've seen to avoid duplicates
@@ -193,7 +232,7 @@ function parseRecommendations(text: string, prefs: PreferencesData, count: numbe
       ? (rec.workMode as WorkMode)
       : "";
 
-    // only real http(s) links
+    // only real http(s) links that point at one posting, a careers homepage becomes a search for this exact role
     let link = clean(rec.applicationLink, 500);
     try {
       const url = new URL(link);
@@ -201,6 +240,7 @@ function parseRecommendations(text: string, prefs: PreferencesData, count: numbe
     } catch {
       link = "";
     } // catch
+    if (link && isGenericLink(link)) link = "";
 
     results.push({
       id: crypto.randomUUID(),
@@ -244,16 +284,22 @@ export async function generateRecommendations(
   { count = RECOMMENDATION_COUNT, exclude = [] }: { count?: number; exclude?: string[] } = {}
 ): Promise<StoredRecommendation[]> {
   const apiKey = apiKeyOrThrow();
-  // asks for a couple extra since repeats get dropped below
-  const prompt = buildPrompt(prefs, count + 2, exclude);
   const seen = new Set(exclude);
   // nothing else from a company they've seen or passed on either
   const seenOrgs = new Set(exclude.map((key) => normalizeOrg(key.split("|")[1] ?? "")).filter(Boolean));
   let lastError: unknown;
 
-  for (const model of modelList()) {
+  // w search on, every model is tried w search first, then once more without it so a search outage still gives a list
+  const attempts = modelList().flatMap((model) => (USE_SEARCH ? [{ model, search: true }] : []));
+  attempts.push(...modelList().map((model) => ({ model, search: false })));
+
+  let searchTimedOut = false;
+  for (const { model, search } of attempts) {
+    if (search && searchTimedOut) continue; // one slow search is enough waiting, go straight to the plain calls
     try {
-      const text = await callModel(model, apiKey, [{ text: prompt }], responseSchema);
+      // asks for a couple extra since repeats get dropped below
+      const prompt = buildPrompt(prefs, count + 2, exclude, search);
+      const text = await callModel(model, apiKey, [{ text: prompt }], responseSchema, { search });
       // drop anything they've seen, & keep one job per organization
       const fresh = parseRecommendations(text, prefs, count + 2).filter((rec) => {
         const org = normalizeOrg(rec.organization);
@@ -265,7 +311,11 @@ export async function generateRecommendations(
       lastError = new Error(`${model}: no usable recommendations`);
     } catch (error) {
       // busy, out of quota, retired or bad output, try the next model
-      console.warn("Gemini recommendation attempt failed:", error instanceof Error ? error.message : error);
+      console.warn(
+        `Gemini recommendation attempt failed${search ? " (with search)" : ""}:`,
+        error instanceof Error ? error.message : error
+      );
+      if (search && error instanceof Error && error.name === "TimeoutError") searchTimedOut = true;
       lastError = error;
     } // catch
   } // for
