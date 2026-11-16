@@ -47,3 +47,24 @@ export async function sendDeadlineEmail({
   if (error) throw new Error(error.message);
   return data;
 }
+
+export async function sendVerificationEmail(to: string, username: string, token: string) {
+  const apiKey = process.env.RESEND_KEY;
+  const from = process.env.RESEND_FROM_EMAIL;
+  if (!apiKey) throw new Error("RESEND_KEY is not configured.");
+  if (!from) throw new Error("RESEND_FROM_EMAIL is not configured.");
+
+  const resend = new Resend(apiKey);
+  const appUrl = process.env.NEXTAUTH_URL || process.env.AUTH_URL || "http://localhost:3000";
+  const verifyUrl = `${appUrl}/verify-email?token=${encodeURIComponent(token)}&email=${encodeURIComponent(to)}`;
+  const { data, error } = await resend.emails.send({
+    from,
+    to,
+    subject: "Verify your JobDawg email",
+    html: `<p>Hi ${username},</p><p>Confirm your email address to finish creating your JobDawg account.</p><p><a href="${verifyUrl}">Verify my email</a></p><p>This link expires in 24 hours.</p>`,
+    text: `Hi ${username}, verify your JobDawg email by visiting: ${verifyUrl}. This link expires in 24 hours.`,
+  });
+
+  if (error) throw new Error(error.message);
+  return data;
+}

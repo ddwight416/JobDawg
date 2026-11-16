@@ -1,9 +1,14 @@
 import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import { CredentialsSignin } from "next-auth";
 import bcrypt from "bcryptjs";
 import { authConfig } from "./auth.config";
 import connectMongoDB from "./config/mongodb";
 import User from "./models/userSchema";
+
+class EmailNotVerifiedError extends CredentialsSignin {
+  code = "email_not_verified";
+}
 
 /** Creates the nextauth instance */
 
@@ -44,6 +49,9 @@ export const {
             return null;
           } // if
 
+          // Accounts created before verification was added have no flag; preserve their access.
+          if (user.emailVerified === false) throw new EmailNotVerifiedError();
+
           // compare the typed pass w the bcrypt hash
           const isMatch = await bcrypt.compare(password, user.password);
           if (!isMatch) {
@@ -58,6 +66,7 @@ export const {
             email: user.email,
           };
         } catch (error) {
+          if (error instanceof CredentialsSignin) throw error;
           // db error also means no login
           console.error("Error during authorize():", error);
           return null;
