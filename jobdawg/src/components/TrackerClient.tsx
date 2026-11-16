@@ -33,6 +33,7 @@ export default function TrackerClient({ userName, children }: { userName: string
   const [busyId, setBusyId] = useState<string | null>(null); // row being saved
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0); // bump to refetch on try again
+  const [sendingInviteId, setSendingInviteId] = useState<string | null>(null);
 
   // read, load the list on first render
   useEffect(() => {
@@ -76,6 +77,30 @@ export default function TrackerClient({ userName, children }: { userName: string
     return () => controller.abort();
   }, [reloadKey]); // useEffect
 
+
+  async function sendCalendarInvite(id: string) {
+    setSendingInviteId(id);
+    setMessage("");
+    setActionError("");
+
+    
+    try {
+      const response = await fetch(`/api/opportunities/${id}`, {
+        method: "POST",
+      });
+      const data = await response.json();
+  
+      if (!response.ok) throw new Error(data.message ?? "Could not send invite.");
+      setMessage(data.message ?? "Calendar invite sent.");
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Could not send invite.");
+    } finally {
+      setSendingInviteId(null);
+    }
+  }
+
+    
+  
 
   // update, change one status from the dropdown
   async function handleStatusChange(id: string, status: Status) {
@@ -236,6 +261,7 @@ export default function TrackerClient({ userName, children }: { userName: string
                 const days = daysUntil(opportunity.deadline);
                 const isBusy = busyId === opportunity._id;
                 return (
+                  
                   <tr key={opportunity._id} className={`border-t border-black/10 ${isBusy ? "opacity-60" : ""}`}>
                     <td className="px-5 py-4">
                       <p className="font-semibold text-ink">{opportunity.title}</p>
@@ -272,29 +298,40 @@ export default function TrackerClient({ userName, children }: { userName: string
                         ))}
                       </select>
                     </td>
+                 
                     <td className="px-5 py-4">
-                      {confirmDeleteId === opportunity._id ? (
-                        // delete, confirm
-                        <div className="flex items-center gap-2">
-                          <span className="text-neutral-600">Delete?</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {opportunity.deadline && (
                           <button
                             type="button"
-                            disabled={isBusy}
-                            onClick={() => handleDelete(opportunity._id)}
-                            className="rounded-full bg-red-600 px-3 py-1 font-semibold text-white hover:bg-red-700"
+                            onClick={() => sendCalendarInvite(opportunity._id)}
+                            disabled={sendingInviteId === opportunity._id}
+                            className="whitespace-nowrap rounded-full bg-dawg px-3 py-1 font-semibold text-white hover:bg-dawg-dark disabled:opacity-50"
                           >
-                            Yes
+                            {sendingInviteId === opportunity._id ? "Sending…" : "Add to Outlook"}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="rounded-full border border-neutral-300 px-3 py-1 font-semibold hover:bg-neutral-50"
-                          >
-                            No
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2">
+                        )}
+                        {confirmDeleteId === opportunity._id ? (
+                          <>
+                            <span className="text-neutral-600">Delete?</span>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleDelete(opportunity._id)}
+                              className="rounded-full bg-red-600 px-3 py-1 font-semibold text-white hover:bg-red-700"
+                            >
+                              Yes
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="rounded-full border border-neutral-300 px-3 py-1 font-semibold hover:bg-neutral-50"
+                            >
+                              No
+                            </button>
+                          </>
+                        ) : (
+                          <>
                           {/* update w the full form */}
                           <Link
                             href={`/tracker/${opportunity._id}/edit`}
@@ -311,8 +348,9 @@ export default function TrackerClient({ userName, children }: { userName: string
                           >
                             Delete
                           </button>
-                        </div>
-                      )}
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );

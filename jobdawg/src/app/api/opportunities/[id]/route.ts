@@ -3,6 +3,8 @@ import { auth } from "@/auth";
 import connectMongoDB from "@/config/mongodb";
 import Opportunity from "@/models/opportunitySchema";
 import { validateOpportunity } from "@/lib/validateOpportunity";
+import { sendDeadlineEmail } from "@/lib/email";
+import User from "@/models/userSchema";
 
 
 
@@ -12,6 +14,48 @@ type RouteContext = { params: Promise<{ id: string }> };
 // checks if the given string is valid
 function isValidId(id: string): boolean {
   return /^[a-f\d]{24}$/i.test(id);
+}
+
+export async function POST(_request: NextRequest, { params }: RouteContext) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ message: "Please log in." }, { status: 401 });
+  }
+
+  const { id } = await params;
+  if (!isValidId(id)) {
+    return NextResponse.json({ message: "Invalid opportunity id." }, { status: 400 });
+  }
+
+  try {
+    await connectMongoDB();
+    const opportunity = await Opportunity.findById(id);
+    if (!opportunity) {
+      return NextResponse.json({ message: "Opportunity not found." }, { status: 404 });
+    }
+    if (opportunity.owner.toString() !== session.user.id) {
+      return NextResponse.json({ message: "You can only email your own opportunities." }, { status: 403 });
+    }
+    if (!opportunity.deadline) {
+      return NextResponse.json({ message: "Add a deadline first." }, { status: 400 });
+    }
+
+    const user = await User.findById(session.user.id).select("email");
+    if (!user?.email) {
+      return NextResponse.json({ message: "Your account has no email address." }, { status: 400 });
+    }
+
+    await sendDeadlineEmail({
+      to: user.email,
+      title: opportunity.title,
+      organization: opportunity.organization,
+      deadline: opportunity.deadline.toISOString(),
+    });
+    return NextResponse.json({ message: "Calendar invite emailed to you." }, { status: 200 });
+  } catch (error) {
+    console.error(`POST /api/opportunities/${id} calendar email failed:`, error);
+    return NextResponse.json({ message: "Could not send calendar invite." }, { status: 500 });
+  }
 }
 
 // checks the given string is a valid MongoDB ObjectId
