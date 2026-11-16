@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import connectMongoDB from "@/config/mongodb";
 import User from "@/models/userSchema";
+// utilized for email verification link
 import { createHash, randomBytes } from "node:crypto";
 import { sendVerificationEmail } from "@/lib/email";
 

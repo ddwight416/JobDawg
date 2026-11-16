@@ -47,7 +47,7 @@ export async function sendDeadlineEmail({
   if (error) throw new Error(error.message);
   return data;
 }
-
+// email verifcation using resend API 
 export async function sendVerificationEmail(to: string, username: string, token: string) {
   const apiKey = process.env.RESEND_KEY;
   const from = process.env.RESEND_FROM_EMAIL;
