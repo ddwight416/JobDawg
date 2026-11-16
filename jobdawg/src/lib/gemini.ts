@@ -12,17 +12,14 @@ import {
 
 /** Asks Gemini for a curated list of jobs based on the questionnaire */
 
-// tried in order, the next one is used if a model is busy or out of quota 
-const DEFAULT_MODELS = ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash"];
+// tried in order, the next one is used if a model is busy or out of quota
+const DEFAULT_MODELS = ["gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"];
 
 // a normal answer takes 2-8s, so a call stuck past this moves on to the next model
 const REQUEST_TIMEOUT_MS = 20_000;
 // searching the web first takes longer, so a searching call gets more time
 const SEARCH_TIMEOUT_MS = 40_000;
 
-// GEMINI_SEARCH=1 lets gemini google for real open postings & link straight to them
-// off by default: google search needs billing turned on for the gemini key (the free key gets a 429 on every search)
-const USE_SEARCH = process.env.GEMINI_SEARCH === "1";
 export const RECOMMENDATION_COUNT = 8;
 // one call per list on purpose
 
@@ -53,14 +50,11 @@ const responseSchema = {
   },
 }; // responseSchema
 
-// the link rule, w search on gemini can find the posting itself, without it a made up posting url would just 404
 const LINK_RULE_SEARCH =
-  "- Use Google Search to find real postings that are open right now. applicationLink must be the URL of that specific posting (the job's own page on the employer's site, Handshake, Greenhouse, Lever, Workday, LinkedIn or Indeed), copied from your search results. Never invent a URL, and skip a job if you can't find its posting.";
-const LINK_RULE_NO_SEARCH =
-  "- applicationLink must be a real, stable URL where they can apply: the organization's official careers or jobs page (for example https://careers.example.com) or UGA's Handshake (https://uga.joinhandshake.com). Never invent a URL with a made-up job id or path.";
+  "- Use Google Search to find real postings that are open right now. applicationLink must be the exact URL of that specific job posting, copied from the search result source. Do not link to a company homepage, careers homepage, job-board homepage, or search-results page. Never invent a URL; skip the opportunity if you cannot find a direct posting.";
 
 // turns the answers into the prompt, exclude is jobs they've already seen or passed on
-function buildPrompt(prefs: PreferencesData, count: number, exclude: string[], search: boolean): string {
+function buildPrompt(prefs: PreferencesData, count: number, exclude: string[]): string {
   const list = (items: string[]) => (items.length > 0 ? items.join(", ") : "no preference");
   const skip =
     exclude.length > 0
@@ -89,8 +83,9 @@ Student profile:
 Rules:
 - Only recommend real organizations that actually hire for roles like this (companies, UGA departments, labs, nonprofits, government). Mix well-known employers with Georgia / Athens-area ones when they fit.
 - Only use the opportunity types the student picked.
-- Match their experience level. Students with little experience should get entry-level roles and internships, not senior roles.
-${search ? LINK_RULE_SEARCH : LINK_RULE_NO_SEARCH}
+- Match role requirements to the student's actual work experience, not just their year in school. For "No experience yet", recommend internships, apprenticeships, trainee, assistant, or entry-level roles that require no prior professional experience. For "Some (class projects, clubs)", prioritize internships and entry-level roles; do not treat coursework or clubs as years of professional experience. For "1 internship or part-time job", recommend internships and junior/entry-level roles whose required experience is no greater than that. For "2+ internships or jobs", consider junior roles and roles explicitly open to early-career applicants; do not assume these experiences equal several years of full-time work. For "1+ years full-time", use the stated experience summary and only recommend roles whose minimum requirements it plausibly meets.
+- Never recommend senior, staff, principal, lead, manager, director, or architect roles to students with no experience, only coursework/clubs, or one internship/part-time job. Do not recommend any role requiring more years of relevant experience than the student has. When requirements are unclear, choose a clearly junior or entry-level opening.
+${LINK_RULE_SEARCH}
 - title is a specific role name, under 80 characters.
 - pay is a realistic estimate like "$18-22/hr" or "Unpaid", or an empty string if unknown.
 - workMode is On-site, Hybrid, Remote, or Unknown.
@@ -107,7 +102,7 @@ async function callModel(
   parts: object[],
   schema: object,
   { search = false }: { search?: boolean } = {}
-): Promise<string> {
+): Promise<{ text: string; groundingUrls: string[] }> {
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
@@ -136,11 +131,15 @@ async function callModel(
   } // if
 
   // the answer is in the first candidate's text parts
-  const text: string = (data?.candidates?.[0]?.content?.parts ?? [])
+  const candidate = data?.candidates?.[0];
+  const text: string = (candidate?.content?.parts ?? [])
     .map((part: { text?: string }) => part.text ?? "")
     .join("");
   if (!text) throw new Error(`${model}: empty response`);
-  return text;
+  const groundingUrls: string[] = (candidate?.groundingMetadata?.groundingChunks ?? [])
+    .map((chunk: { web?: { uri?: string } }) => chunk.web?.uri ?? "")
+    .filter(Boolean);
+  return { text, groundingUrls };
 } // callModel
 
 // trims a field gemini sent
@@ -148,18 +147,12 @@ function clean(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 } // clean
 
-// a google jobs search for this exact role at this company, used when gemini's link is missing or just a careers homepage
-// ibp=htl;jobs opens google's jobs panel, which lists the actual postings w their apply buttons
-export function searchLink(title: string, organization: string): string {
-  const query = encodeURIComponent(`${title} ${organization}`);
-  return `https://www.google.com/search?q=${query}&ibp=htl;jobs`;
-} // searchLink
-
 // path pieces that only mean "our careers site", not one posting
 const GENERIC_PATH_PARTS = new Set([
   "careers", "career", "jobs", "job", "join", "join-us", "joinus", "work-with-us", "workwithus", "opportunities",
   "employment", "students", "student", "university", "internships", "internship", "early-careers", "earlycareers",
-  "apply", "search", "openings", "positions", "home", "index.html", "stu", "postings", "en", "en-us", "us",
+  "apply", "search", "openings", "positions", "home", "index.html", "careers.html", "career.html", "jobs.html",
+  "job.html", "employment.html", "openings.html", "stu", "postings", "en", "en-us", "us",
 ]);
 
 // true when a link is a careers homepage or a handshake/job board front page instead of one posting
@@ -167,11 +160,33 @@ export function isGenericLink(link: string): boolean {
   try {
     const url = new URL(link);
     const parts = url.pathname.toLowerCase().split("/").filter(Boolean);
-    return parts.every((part) => GENERIC_PATH_PARTS.has(part)) && !url.search;
+    return parts.length === 0 || parts.every((part) => GENERIC_PATH_PARTS.has(part));
   } catch {
     return true;
   } // catch
 } // isGenericLink
+
+// only accept a URL that Gemini returned as a source from its Google Search grounding
+function isGroundedLink(link: string, groundingUrls: string[]): boolean {
+  function normalize(value: string): string {
+    const url = new URL(value);
+    url.hash = "";
+    if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\/+$/, "");
+    return url.href;
+  } // normalize
+  try {
+    const normalized = normalize(link);
+    return groundingUrls.some((source) => {
+      try {
+        return normalize(source) === normalized;
+      } catch {
+        return false;
+      } // catch
+    });
+  } catch {
+    return false;
+  } // catch
+} // isGroundedLink
 
 // a company name boiled down so "Mailchimp (Intuit)", "The Mailchimp Co." & "mailchimp" all match
 export function normalizeOrg(name: string): string {
@@ -192,7 +207,12 @@ export function jobKey(job: { title: string; organization: string }): string {
 } // jobKey
 
 // checks every item gemini sent & drops the bad ones
-function parseRecommendations(text: string, prefs: PreferencesData, count: number): StoredRecommendation[] {
+function parseRecommendations(
+  text: string,
+  groundingUrls: string[],
+  prefs: PreferencesData,
+  count: number
+): StoredRecommendation[] {
   let raw: unknown;
   try {
     // strip ``` fences just in case
@@ -218,10 +238,9 @@ function parseRecommendations(text: string, prefs: PreferencesData, count: numbe
     const organization = clean(rec.organization, 120);
     if (!title || !organization) continue;
 
-    // skip duplicates
+    // skip duplicate roles
     const key = jobKey({ title, organization });
     if (seen.has(key)) continue;
-    seen.add(key);
 
     // type has to be one they asked for, fall back to their first pick
     const type: OpportunityKind = (OPPORTUNITY_TYPES as readonly string[]).includes(rec.type as string)
@@ -232,7 +251,7 @@ function parseRecommendations(text: string, prefs: PreferencesData, count: numbe
       ? (rec.workMode as WorkMode)
       : "";
 
-    // only real http(s) links that point at one posting, a careers homepage becomes a search for this exact role
+    // only accept a specific posting URL backed by Google Search grounding
     let link = clean(rec.applicationLink, 500);
     try {
       const url = new URL(link);
@@ -240,7 +259,9 @@ function parseRecommendations(text: string, prefs: PreferencesData, count: numbe
     } catch {
       link = "";
     } // catch
-    if (link && isGenericLink(link)) link = "";
+    const directLink = link && !isGenericLink(link) && isGroundedLink(link, groundingUrls) ? link : "";
+    if (!directLink) continue;
+    seen.add(key);
 
     results.push({
       id: crypto.randomUUID(),
@@ -250,7 +271,7 @@ function parseRecommendations(text: string, prefs: PreferencesData, count: numbe
       type,
       workMode,
       pay: clean(rec.pay, 60),
-      applicationLink: link || searchLink(title, organization),
+      applicationLink: directLink,
       description: clean(rec.description, 600),
       skills: Array.isArray(rec.skills)
         ? rec.skills.map((skill) => clean(skill, 40)).filter(Boolean).slice(0, 6)
@@ -289,43 +310,75 @@ export async function generateRecommendations(
   const seenOrgs = new Set(exclude.map((key) => normalizeOrg(key.split("|")[1] ?? "")).filter(Boolean));
   let lastError: unknown;
 
-  // w search on, every model is tried w search first, then once more without it so a search outage still gives a list
-  const attempts = modelList().flatMap((model) => (USE_SEARCH ? [{ model, search: true }] : []));
-  attempts.push(...modelList().map((model) => ({ model, search: false })));
+  const attempts = modelList();
 
   let searchTimedOut = false;
-  for (const { model, search } of attempts) {
-    if (search && searchTimedOut) continue; // one slow search is enough waiting, go straight to the plain calls
+  let searchUnavailable = false;
+  let quotaExceeded = false;
+  for (const model of attempts) {
+    if (searchTimedOut) break;
     try {
       // asks for a couple extra since repeats get dropped below
-      const prompt = buildPrompt(prefs, count + 2, exclude, search);
-      const text = await callModel(model, apiKey, [{ text: prompt }], responseSchema, { search });
+      const prompt = buildPrompt(prefs, count + 2, exclude);
+      const { text, groundingUrls } = await callModel(
+        model,
+        apiKey,
+        [{ text: prompt }],
+        responseSchema,
+        { search: true }
+      );
       // drop anything they've seen, & keep one job per organization
-      const fresh = parseRecommendations(text, prefs, count + 2).filter((rec) => {
+      const fresh = parseRecommendations(text, groundingUrls, prefs, count + 2).filter((rec) => {
         const org = normalizeOrg(rec.organization);
         if (seen.has(jobKey(rec)) || seenOrgs.has(org)) return false;
         seenOrgs.add(org);
         return true;
       });
       if (fresh.length > 0) return fresh.slice(0, count);
-      lastError = new Error(`${model}: no usable recommendations`);
+      lastError = new Error(`${model}: no verified direct job postings`);
     } catch (error) {
       // busy, out of quota, retired or bad output, try the next model
       console.warn(
-        `Gemini recommendation attempt failed${search ? " (with search)" : ""}:`,
+        "Gemini recommendation attempt failed (with search):",
         error instanceof Error ? error.message : error
       );
-      if (search && error instanceof Error && error.name === "TimeoutError") searchTimedOut = true;
+      if (error instanceof Error) {
+        const status =
+          "status" in error && typeof error.status === "number" ? error.status : undefined;
+        if (status === 429 || /quota exceeded|rate limit/i.test(error.message)) {
+          quotaExceeded = true;
+          lastError = error;
+          break;
+        }
+        if (error.name === "TimeoutError") searchTimedOut = true;
+        if (
+          /google search|grounding/i.test(error.message) &&
+          /not available|not supported|not enabled|permission|billing|quota/i.test(error.message)
+        ) {
+          searchUnavailable = true;
+        }
+      }
       lastError = error;
     } // catch
   } // for
 
   console.error("Every Gemini model failed:", lastError);
-  // out of quota reads differently from busy so they know waiting a minute won't help
-  const quota = lastError instanceof Error && /quota/i.test(lastError.message);
+  if (quotaExceeded) {
+    throw new GeminiError(
+      "Gemini API quota is exhausted (HTTP 429). Check https://ai.dev/rate-limit and your plan or billing at https://aistudio.google.com/docs/rate-limits. Wait for the quota to reset or increase your API limits, then try again."
+    );
+  } // if
+  const searchAccess =
+    searchUnavailable ||
+    (lastError instanceof Error &&
+      /google search|grounding/i.test(lastError.message) &&
+      /not available|not supported|not enabled|permission|billing|quota/i.test(lastError.message));
+  const noVerifiedPostings = lastError instanceof Error && /no verified direct job postings/i.test(lastError.message);
   throw new GeminiError(
-    quota
-      ? "We've hit today's AI limit for curating jobs. Try again tomorrow."
+    searchAccess
+      ? "Direct job-posting search isn't available for this Gemini API key. Enable billing and Google Search access to get verified posting links."
+      : noVerifiedPostings
+        ? "We couldn't find verified direct job-posting links for these matches. Try refreshing in a minute."
       : "We couldn't curate jobs right now. Gemini may be busy, so try again in a minute."
   );
 } // generateRecommendations
@@ -391,7 +444,8 @@ export async function parseResume(file: { mimeType: string; base64?: string; tex
   let lastError: unknown;
   for (const model of modelList()) {
     try {
-      const raw = JSON.parse(await callModel(model, apiKey, parts, resumeSchema)) as Record<string, unknown>;
+      const { text: responseText } = await callModel(model, apiKey, parts, resumeSchema);
+      const raw = JSON.parse(responseText) as Record<string, unknown>;
       const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
       const values: Partial<PreferencesFormValues> = {};
       // grad students keep that, everyone else is worked out from their graduation date

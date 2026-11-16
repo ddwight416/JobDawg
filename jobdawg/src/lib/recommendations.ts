@@ -13,6 +13,7 @@ export const SPARE_COUNT = 2;
 // how many dismissed jobs we remember, & how many of those show in preferences to unhide
 const DISMISSED_LIMIT = 200;
 const HIDDEN_LIMIT = 50;
+const POSTING_LINK_VERSION = 2;
 
 // one gemini call per user at a time, a double fetch (react strict mode, two tabs) shares it
 const inFlight = new Map<string, Promise<RecommendationData[]>>();
@@ -49,7 +50,7 @@ export async function getRecommendations(
 ): Promise<{ recommendations: RecommendationData[]; generatedAt: string | null }> {
   await connectMongoDB();
   const user = await User.findById(userId)
-    .select("preferences recommendations recommendationsGeneratedAt dismissedJobs")
+    .select("preferences recommendations recommendationsGeneratedAt recommendationLinkVersion dismissedJobs")
     .lean();
 
   // check that they filled out their preferences first or gemini will just return random jobs
@@ -58,7 +59,7 @@ export async function getRecommendations(
   } // if
 
   // cached list, no gemini call
-  if (!refresh && user.recommendations.length > 0) {
+  if (!refresh && user.recommendationLinkVersion === POSTING_LINK_VERSION && user.recommendations.length > 0) {
     return {
       recommendations: await withTrackedFlags(userId, toPlain(user.recommendations)),
       generatedAt: user.recommendationsGeneratedAt?.toISOString() ?? null,
@@ -77,7 +78,13 @@ export async function getRecommendations(
       });
       await User.updateOne(
         { _id: userId },
-        { $set: { recommendations: fresh, recommendationsGeneratedAt: new Date() } }
+        {
+          $set: {
+            recommendations: fresh,
+            recommendationsGeneratedAt: new Date(),
+            recommendationLinkVersion: POSTING_LINK_VERSION,
+          },
+        }
       );
       return fresh.map((rec) => ({ ...rec, tracked: false }));
     })().finally(() => inFlight.delete(userId));
@@ -130,7 +137,13 @@ async function topUp(userId: string): Promise<RecommendationData[]> {
     exclude: [...(user.dismissedJobs ?? []), ...user.recommendations.map(jobKey)],
   });
   const added = fresh.slice(0, missing);
-  await User.updateOne({ _id: userId }, { $push: { recommendations: { $each: added } } });
+  await User.updateOne(
+    { _id: userId },
+    {
+      $push: { recommendations: { $each: added } },
+      $set: { recommendationLinkVersion: POSTING_LINK_VERSION },
+    }
+  );
   return added.map((rec) => ({ ...rec, tracked: false }));
 } // topUp
 

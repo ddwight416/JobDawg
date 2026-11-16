@@ -23,6 +23,7 @@ export interface IUser {
   // the gemini curated jobs, cached so the homepage doesn't call gemini every load
   recommendations: Omit<RecommendationData, "tracked">[];
   recommendationsGeneratedAt?: Date | null;
+  recommendationLinkVersion?: number;
 
   // "title|organization" of jobs they hit not interested on, so gemini doesn't suggest them again
   dismissedJobs: string[];
@@ -100,6 +101,7 @@ const userSchema = new Schema<IUser>(
     preferences: { type: preferencesSchema, default: null },
     recommendations: { type: [recommendationSchema], default: [] },
     recommendationsGeneratedAt: { type: Date, default: null },
+    recommendationLinkVersion: { type: Number, default: 0 },
     dismissedJobs: { type: [String], default: [] },
     hiddenJobs: { type: [recommendationSchema], default: [] },
   },
