@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import connectMongoDB from "@/config/mongodb";
 import User from "@/models/userSchema";
 import Opportunity from "@/models/opportunitySchema";
+import { cancelJobReminder } from "@/lib/email";
 
 /** POST /api/recommendations/apply puts a curated job in the tracker as Applied */
 // the job data comes from the saved list on the server, not the client, so it can't be faked
@@ -44,6 +45,15 @@ export async function POST(request: NextRequest) {
         if (existing.status === "Interested") {
           existing.status = "Applied";
           await existing.save();
+          if (existing.reminderEmailId) {
+            try {
+              await cancelJobReminder(existing.reminderEmailId);
+              existing.reminderEmailId = null;
+              await existing.save();
+            } catch (error) {
+              console.error("Could not cancel applied job reminder:", error);
+            }
+          }
         } // if
         return NextResponse.json(
           { message: `"${existing.title}" is already in your tracker.`, opportunityId: existing._id.toString(), alreadyTracked: true },

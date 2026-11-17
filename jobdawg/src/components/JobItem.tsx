@@ -1,12 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
+import Card from "./Card";
 import { formatDeadline, getOwnerName, type OpportunityData } from "@/lib/opportunityOptions";
 
 /** Renders one job card */
 // canEdit is only true for the logged in owner (set in JobList)
 export default function JobItem({ job, canEdit = false }: { job: OpportunityData; canEdit?: boolean }) {
   return (
-  <div className="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+  <Card>
       {job.image && (
         <div className="relative h-40 w-full">
           <Image
@@ -44,7 +45,7 @@ export default function JobItem({ job, canEdit = false }: { job: OpportunityData
         )}
       </div>
     </div>
-    </div>
+    </Card>
   );
 } // JobItem
 

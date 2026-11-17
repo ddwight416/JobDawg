@@ -22,6 +22,7 @@ export interface IOpportunity {
   workMode?: WorkMode | "";
   pay?: string;
   deadline?: Date | null;
+  reminderEmailId?: string | null;
   applicationLink?: string;
   skills: string[];
   description?: string;
@@ -62,6 +63,7 @@ const opportunitySchema = new Schema<IOpportunity>(
     workMode: { type: String, enum: [...WORK_MODES, ""], default: "" },
     pay: { type: String, trim: true, default: "" },
     deadline: { type: Date, default: null },
+    reminderEmailId: { type: String, default: null },
     applicationLink: { type: String, trim: true, default: "" },
     skills: { type: [String], default: [] },
     description: { type: String, trim: true, default: "", maxlength: 4000 },

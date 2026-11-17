@@ -228,6 +228,8 @@ export interface RecommendationData {
   matchReason: string;
   opportunityId?: string | null; // set once they apply & it's in the tracker
   tracked?: boolean; // computed by the api, true while it's still in the tracker
+  saved?: boolean; // in the tracker as Interested
+  applied?: boolean; // in the tracker as Applied
 } // RecommendationData
 
 /** True when the link is our google jobs search for the role instead of the posting itself, so the button can say so */
