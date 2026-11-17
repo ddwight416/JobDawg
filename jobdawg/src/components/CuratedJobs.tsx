@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { RecommendationData } from "@/lib/preferenceOptions";
 import LoadingProgress, { useLoadingProgress, type LoadingStage } from "@/components/LoadingProgress";
+import Card from "@/components/Card";
 
 /** The gemini curated jobs on the homepage & find opportunities */
 
@@ -63,6 +64,7 @@ export default function CuratedJobs() {
   const [refilling, setRefilling] = useState(0); // not interested refills still on their way
   const [askApplied, setAskApplied] = useState<PendingApply | null>(null); // the did you apply popup
   const [isConfirming, setIsConfirming] = useState(false);
+  const [savingId, setSavingId] = useState<string | null>(null);
   const [hidden, setHidden] = useState<RecommendationData | null>(null); // last job they passed on, for undo
   const dialogRef = useRef<HTMLDivElement>(null);
   const loader = useLoadingProgress(isLoading || isRefreshing, CURATE_EXPECTED_MS);
@@ -149,12 +151,36 @@ export default function CuratedJobs() {
 
   // runs when they click apply, the link itself opens the posting so popup blockers don't stop it
   function handleApply(job: RecommendationData) {
-    if (job.tracked) return; // already in the tracker, just opening the posting again
+    if (job.applied) return; // already applied, just opening the posting again
     const pending = { id: job.id, title: job.title, organization: job.organization };
     writePending(pending);
     setActionError("");
     setMessage("");
   } // handleApply
+
+  async function handleSave(job: RecommendationData) {
+    if (job.tracked || savingId) return;
+    setSavingId(job.id);
+    setActionError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/recommendations/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recommendationId: job.id }),
+      });
+      const data: { message?: string; opportunityId?: string } = await response.json();
+      if (!response.ok || !data.opportunityId) throw new Error(data.message ?? "Could not save this job.");
+      setJobs((current) => current.map((item) => item.id === job.id
+        ? { ...item, tracked: true, saved: true, opportunityId: data.opportunityId }
+        : item));
+      setMessage(data.message ?? "Job saved.");
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Could not save this job.");
+    } finally {
+      setSavingId(null);
+    }
+  }
 
   // yes, they applied, so it goes in the tracker as applied & we take them there
   async function answerApplied() {
@@ -247,7 +273,7 @@ export default function CuratedJobs() {
         <div>
           <h2 className="text-2xl font-bold">Curated for you</h2>
           <p className="mt-1 text-neutral-600">
-            Picked by AI from your experience & preferences. Apply here and we&rsquo;ll add it to your tracker.
+            Picked by AI from your experience & preferences. Save a job to your tracker and get an email summary.
           </p>
         </div>
         {/* shrink-0 & nowrap keep the buttons on one line, the long description used to squeeze them into two */}
@@ -332,7 +358,8 @@ export default function CuratedJobs() {
       ) : (
         <ul className="mt-6 grid gap-5 md:grid-cols-2">
           {visible.map((job) => (
-            <li key={job.id} className="flex flex-col rounded-2xl border border-black/10 bg-white p-6 shadow-sm">
+            <li key={job.id}>
+              <Card className="h-full p-6">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="text-lg font-semibold text-ink">{job.title}</h3>
@@ -372,8 +399,20 @@ export default function CuratedJobs() {
                 </ul>
               )}
 
-              {/* apply & not interested */}
+              {/* save, apply & not interested */}
               <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
+                <button
+                  type="button"
+                  onClick={() => handleSave(job)}
+                  disabled={Boolean(job.tracked) || savingId === job.id}
+                  aria-label={job.tracked ? `${job.title} is in your tracker` : `Save ${job.title}`}
+                  title={job.tracked ? "Saved in tracker" : "Save job and email summary"}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-dawg text-dawg hover:bg-dawg-light disabled:cursor-default disabled:opacity-60"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill={job.tracked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" className="h-5 w-5">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 3.75h12v16.5l-6-4-6 4V3.75Z" />
+                  </svg>
+                </button>
                 <a
                   href={job.applicationLink}
                   target="_blank"
@@ -381,11 +420,11 @@ export default function CuratedJobs() {
                   onClick={() => handleApply(job)}
                   className="inline-flex items-center justify-center rounded-full bg-dawg px-5 py-2 text-sm font-semibold leading-5 text-white hover:bg-dawg-dark"
                 >
-                  {job.tracked ? "Open application ↗" : "Apply ↗"}
+                  {job.applied ? "Open application ↗" : "Apply ↗"}
                 </a>
                 {job.tracked ? (
                   <Link href="/tracker" className="text-sm font-semibold text-green-700 hover:underline">
-                    &#10003; In your tracker
+                    &#10003; {job.applied ? "Applied" : "Saved"} in your tracker
                   </Link>
                 ) : (
                   <button
@@ -397,6 +436,7 @@ export default function CuratedJobs() {
                   </button>
                 )}
               </div>
+              </Card>
             </li>
           ))}
 

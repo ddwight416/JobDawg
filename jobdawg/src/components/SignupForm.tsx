@@ -64,10 +64,9 @@ export default function SignupForm() {
         return;
       } // if
 
-      // 201 so clear the pass from state & go to login
-      const email = form.email;
+      const email = form.email.trim().toLowerCase();
       setForm(emptyForm);
-      router.push(`/login?registered=1&email=${encodeURIComponent(email)}`);
+      router.push(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (err) {
       console.error("Signup request failed:", err);
       setError("Something went wrong. Please try again.");
@@ -86,9 +85,14 @@ export default function SignupForm() {
         <h1 className="text-2xl font-bold">Create your account</h1>
 
         {error && (
-          <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-            {error}
-          </p>
+          <div role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+            <p>{error}</p>
+            {error.includes("account was saved") && (
+              <Link className="mt-2 inline-block underline" href={`/verify-email?email=${encodeURIComponent(form.email)}`}>
+                Request a new verification link
+              </Link>
+            )}
+          </div>
         )}
 
         <div className="mt-6 space-y-4">

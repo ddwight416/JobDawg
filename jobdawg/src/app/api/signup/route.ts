@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import connectMongoDB from "@/config/mongodb";
 import User from "@/models/userSchema";
+// utilized for email verification link
+import { createHash, randomBytes } from "node:crypto";
+import { sendVerificationEmail } from "@/lib/email";
 
 /** Handles the creation of new user accounts. */
 
@@ -43,29 +46,40 @@ export async function POST(request: NextRequest) {
     // connect to the db
     await connectMongoDB();
 
-    // don't allow duplicate emails 
     const existing = await User.findOne({ email });
-    
-    // error check
-    if (existing) {
+    if (existing?.emailVerified) {
       return NextResponse.json(
         { message: "An account with that email already exists. Try logging in." },
         { status: 409 }
       );
-    } // if
+    }
 
-    // hash using bcrypt which results in a str
-    const hashedPassword = await bcrypt.hash(pass, SALT_ROUNDS);
+    const token = randomBytes(32).toString("hex");
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-    // save the new user and resolve the promise to the new user document
-    const newUser = await User.create({ username: user, email, password: hashedPassword });
+    const account = existing ?? await User.create({
+      username: user,
+      email,
+      password: await bcrypt.hash(pass, SALT_ROUNDS),
+      emailVerified: false,
+    });
+    account.emailVerificationTokenHash = tokenHash;
+    account.emailVerificationExpires = expires;
+    await account.save();
+    try {
+      await sendVerificationEmail(email, user, token);
+    } catch (error) {
+      console.error("Signup verification email failed:", error);
+      return NextResponse.json(
+        { message: "Your account was saved, but the email could not be sent. Request a new link below." },
+        { status: 503 }
+      );
+    }
 
-    // 201 is created and returns the new user id
     return NextResponse.json(
       {
-        // success message and the new user info
-        message: "Account created. You can log in now.",
-        user: { id: newUser._id.toString(), username: newUser.username, email: newUser.email },
+        message: "Check your email for a verification link. The link expires in 24 hours.",
       },
       { status: 201 }
     ); // return

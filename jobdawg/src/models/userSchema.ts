@@ -16,6 +16,9 @@ export interface IUser {
   username: string;
   email: string;
   password: string; // bcrypt hash, not plain text
+  emailVerified: boolean;
+  emailVerificationTokenHash?: string | null;
+  emailVerificationExpires?: Date | null;
 
   // onboarding questionnaire answers, null until they fill it out
   preferences?: (Omit<PreferencesData, "completedAt"> & { completedAt: Date }) | null;
@@ -97,6 +100,9 @@ const userSchema = new Schema<IUser>(
       type: String,
       required: [true, "Password is required"],
     },
+    emailVerified: { type: Boolean, default: false },
+    emailVerificationTokenHash: { type: String, default: null, index: true },
+    emailVerificationExpires: { type: Date, default: null },
 
     preferences: { type: preferencesSchema, default: null },
     recommendations: { type: [recommendationSchema], default: [] },

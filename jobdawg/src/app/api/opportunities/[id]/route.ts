@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import connectMongoDB from "@/config/mongodb";
 import Opportunity from "@/models/opportunitySchema";
 import { validateOpportunity } from "@/lib/validateOpportunity";
-import { sendDeadlineEmail } from "@/lib/email";
+import { cancelJobReminder, sendDeadlineEmail } from "@/lib/email";
 import User from "@/models/userSchema";
 
 
@@ -139,6 +139,15 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
       .populate("owner", "username")
       .lean();
 
+    if (updated && updated.status !== "Interested" && updated.reminderEmailId) {
+      try {
+        await cancelJobReminder(updated.reminderEmailId);
+        await Opportunity.updateOne({ _id: id }, { $set: { reminderEmailId: null } });
+      } catch (error) {
+        console.error("Could not cancel opportunity reminder:", error);
+      }
+    }
+
     
     // accept 
     return NextResponse.json({ message: "Opportunity updated.", opportunity: updated }, { status: 200 });
@@ -182,6 +191,13 @@ export async function DELETE(_request: NextRequest, { params }: RouteContext) {
 
     // delete and resolve in mongodb
     await exists.deleteOne();
+    if (exists.reminderEmailId) {
+      try {
+        await cancelJobReminder(exists.reminderEmailId);
+      } catch (error) {
+        console.error("Could not cancel deleted opportunity reminder:", error);
+      }
+    }
 
     // success
     return NextResponse.json({ message: "Opportunity deleted.", id }, { status: 200 });

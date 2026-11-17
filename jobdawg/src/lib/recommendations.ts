@@ -30,15 +30,17 @@ type StoredRecommendation = Omit<RecommendationData, "tracked">;
 // marks which ones are still in the tracker (they could've deleted it there)
 async function withTrackedFlags(userId: string, recs: StoredRecommendation[]): Promise<RecommendationData[]> {
   const ids = recs.map((rec) => rec.opportunityId).filter(Boolean);
-  const stillThere = new Set<string>();
+  const statuses = new Map<string, string>();
   if (ids.length > 0) {
-    const docs = await Opportunity.find({ _id: { $in: ids }, owner: userId }).select("_id").lean();
-    docs.forEach((doc) => stillThere.add(doc._id.toString()));
+    const docs = await Opportunity.find({ _id: { $in: ids }, owner: userId }).select("_id status").lean();
+    docs.forEach((doc) => statuses.set(doc._id.toString(), doc.status));
   } // if
   return recs.map((rec) => ({
     ...rec,
     opportunityId: rec.opportunityId ? String(rec.opportunityId) : null,
-    tracked: Boolean(rec.opportunityId && stillThere.has(String(rec.opportunityId))),
+    tracked: Boolean(rec.opportunityId && statuses.has(String(rec.opportunityId))),
+    saved: rec.opportunityId ? statuses.get(String(rec.opportunityId)) === "Interested" : false,
+    applied: rec.opportunityId ? statuses.get(String(rec.opportunityId)) === "Applied" : false,
   }));
 } // withTrackedFlags
 

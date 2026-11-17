@@ -83,15 +83,20 @@ export default function LoginForm({
         {/* shown after a successful signup */}
         {justRegistered && !error && (
           <p role="status" className="mt-4 rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
-            Account created! Log in to get started.
+            Account created. Check your email to verify it before signing in.
           </p>
         )}
 
         {/* shown after a failed login */}
         {error && (
-          <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-            {error}
-          </p>
+          <div role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+            <p>{error}</p>
+            {error.includes("Verify your email") && (
+              <Link className="mt-2 inline-block underline" href={`/verify-email?email=${encodeURIComponent(form.email)}`}>
+                Resend verification email
+              </Link>
+            )}
+          </div>
         )}
 
         <div className="mt-6 space-y-4">

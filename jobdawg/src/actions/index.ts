@@ -1,6 +1,6 @@
 "use server";
 
-import { AuthError } from "next-auth";
+import { AuthError, CredentialsSignin } from "next-auth";
 import { signIn, signOut } from "@/auth";
 import connectMongoDB from "@/config/mongodb";
 import User from "@/models/userSchema";
@@ -34,6 +34,9 @@ export async function doCredentialLogin(formData: FormData): Promise<LoginResult
     
     // bad login throws an AuthError, no session made
     if (error instanceof AuthError) {
+      if (error instanceof CredentialsSignin && error.code === "email_not_verified") {
+        return { success: false, error: "Verify your email before signing in." };
+      }
       
       return { success: false, error: "Invalid email or password." };
     } // if
